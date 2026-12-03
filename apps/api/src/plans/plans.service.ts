@@ -50,15 +50,17 @@ import { PlanDocumentsService, type ChangeActor } from './plan-documents.service
 import { recordVersion } from './plan-version-record.js';
 import type { CreatePlanInput, LayoutInput, ShareInput, UpdatePlanInput } from './plans.dto.js';
 
-/** A node a document can link to. */
-export interface NodeTarget {
+/** A plan, or a node of a diagram, that a body or a document can link to. */
+export interface LinkTarget {
   planId: string;
   planTitle: string;
-  slug: string;
+  planType: PlanType;
+  /** The node's identifier; null when the link is to the plan itself. */
+  slug: string | null;
   title: string;
 }
 
-const NODE_TARGETS = 20;
+const LINK_TARGETS = 20;
 
 export interface PlanSummary {
   id: string;
@@ -158,31 +160,40 @@ export class PlansService {
   ) {}
 
   /**
-   * Diagram nodes in a project whose title or identifier holds `query`, for a
-   * document to link to. Most recently changed plans first; the projection is
-   * read, never the live document.
+   * Plans and diagram nodes in a project whose title (or a node's identifier)
+   * holds `query`, for a body or a document to link to. Plans first, then
+   * nodes; most recently changed plans first. The projection is read, never the
+   * live document.
    */
-  async findNodes(userId: string, projectId: string, query: string): Promise<NodeTarget[]> {
+  async findLinks(userId: string, projectId: string, query: string): Promise<LinkTarget[]> {
     await this.access.requireProject(userId, projectId, 'VIEWER');
     const hidden = await hiddenFolderIds(this.prisma, { projectId });
     const plans = await this.prisma.plan.findMany({
-      where: { projectId, type: 'DIAGRAM', deletedAt: null, ...outsideFolders(hidden) },
+      where: { projectId, deletedAt: null, ...outsideFolders(hidden) },
       orderBy: { updatedAt: 'desc' },
-      select: { id: true, title: true, description: true, snapshot: true },
+      select: { id: true, title: true, description: true, type: true, snapshot: true },
     });
     const needle = query.trim().toLowerCase();
-    const found: NodeTarget[] = [];
+    const holds = (text: string): boolean => needle === '' || text.toLowerCase().includes(needle);
+    const found: LinkTarget[] = plans
+      .filter((plan) => holds(plan.title))
+      .slice(0, LINK_TARGETS)
+      .map((plan) => ({
+        planId: plan.id,
+        planTitle: plan.title,
+        planType: plan.type === 'DOCUMENT' ? 'document' : 'diagram',
+        slug: null,
+        title: plan.title,
+      }));
     for (const plan of plans) {
+      if (plan.type !== 'DIAGRAM') continue;
       for (const node of planDocFromSnapshot(plan.snapshot, plan).nodes) {
-        if (found.length >= NODE_TARGETS) return found;
-        if (
-          needle === '' ||
-          node.title.toLowerCase().includes(needle) ||
-          node.slug.includes(needle)
-        ) {
+        if (found.length >= LINK_TARGETS) return found;
+        if (holds(node.title) || node.slug.includes(needle)) {
           found.push({
             planId: plan.id,
             planTitle: plan.title,
+            planType: 'diagram',
             slug: node.slug,
             title: node.title,
           });

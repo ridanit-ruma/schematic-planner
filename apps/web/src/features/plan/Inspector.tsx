@@ -27,6 +27,7 @@ import {
   statusName,
 } from '@/components/ui/vocabulary';
 import { useT, type Messages } from '@/i18n';
+import type { LinkTarget } from '@/lib/api';
 import { DEFAULT_WORDS, type PlanWords } from '@/lib/vocabulary';
 import { BodyEditor, type Awareness } from './editor/BodyEditor';
 import { watchNodeBody } from './node-body';
@@ -101,6 +102,7 @@ export function Inspector({
   onClose,
   onUpload,
   onError,
+  findLinks,
   words = DEFAULT_WORDS,
 }: {
   doc: Y.Doc;
@@ -116,6 +118,8 @@ export function Inspector({
   /** Stores a file dropped into the body; absent where files are not taken. */
   onUpload?: (file: File) => Promise<JSONContent>;
   onError?: (cause: unknown) => void;
+  /** Plans and nodes to link to after `[[`. */
+  findLinks?: (query: string) => Promise<LinkTarget[]>;
   onClose: () => void;
   /** The project's kinds, statuses and tags. Defaults when there is no project to ask. */
   words?: PlanWords;
@@ -319,6 +323,7 @@ export function Inspector({
                 editable={!readOnly}
                 onUpload={onUpload}
                 onError={onError}
+                findLinks={findLinks}
               />
             )
           }

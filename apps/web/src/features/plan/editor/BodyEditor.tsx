@@ -11,6 +11,7 @@ import type { SuggestionProps } from '@tiptap/suggestion';
 import { GripVertical } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router';
 import type * as Y from 'yjs';
 
 import { useT } from '@/i18n';
@@ -20,12 +21,13 @@ import { matchBlocks } from './blocks';
 import { CalloutView } from './CalloutView';
 import {
   FileDrop,
+  LinkOpen,
   MarkdownPaste,
   SlashCommand,
   type MenuItem,
   type SlashMenuBridge,
 } from './extensions';
-import { nodeLinkItem, type NodeTarget } from './node-links';
+import { isInAppLink, linkItem, type LinkTarget } from './links';
 import { TableControls } from './TableControls';
 import './editor.css';
 
@@ -48,7 +50,7 @@ export function BodyEditor({
   className,
   onUpload,
   onError,
-  findNodes,
+  findLinks,
 }: {
   fragment: Y.XmlFragment;
   awareness?: Awareness | null;
@@ -57,8 +59,8 @@ export function BodyEditor({
   /** Stores a dropped or pasted file and says what to put in its place. Absent, files are not taken. */
   onUpload?: (file: File) => Promise<JSONContent>;
   onError?: (cause: unknown) => void;
-  /** Diagram nodes matching what follows `[[`, to link to. Absent, `[[` is only text. */
-  findNodes?: (query: string) => Promise<NodeTarget[]>;
+  /** Plans and nodes matching what follows `[[`, to link to. Absent, `[[` is only text. */
+  findLinks?: (query: string) => Promise<LinkTarget[]>;
 }) {
   const t = useT();
   const [menu, setMenu] = useState<MenuState | null>(null);
@@ -69,9 +71,19 @@ export function BodyEditor({
   const uploads = useRef({ onUpload, onError });
   uploads.current = { onUpload, onError };
   const takesFiles = onUpload !== undefined;
-  const finder = useRef(findNodes);
-  finder.current = findNodes;
-  const linksNodes = findNodes !== undefined;
+  const finder = useRef(findLinks);
+  finder.current = findLinks;
+  const links = findLinks !== undefined;
+  const navigate = useNavigate();
+  const navigation = useRef(navigate);
+  navigation.current = navigate;
+  const openLink = useMemo(
+    () => (href: string) => {
+      if (isInAppLink(href)) void navigation.current(href);
+      else window.open(href, '_blank', 'noopener,noreferrer');
+    },
+    [],
+  );
 
   const bridge = useMemo<SlashMenuBridge>(
     () => ({
@@ -90,11 +102,11 @@ export function BodyEditor({
     }),
     [t],
   );
-  const nodeBridge = useMemo<SlashMenuBridge>(
+  const linkBridge = useMemo<SlashMenuBridge>(
     () => ({
       ...bridge,
       items: async (query) =>
-        (await (finder.current?.(query) ?? Promise.resolve([])).catch(() => [])).map(nodeLinkItem),
+        (await (finder.current?.(query) ?? Promise.resolve([])).catch(() => [])).map(linkItem),
     }),
     [bridge],
   );
@@ -129,10 +141,11 @@ export function BodyEditor({
               : t.editor.placeholder,
         }),
         SlashCommand.configure({ bridge }),
-        ...(linksNodes
+        LinkOpen.configure({ open: openLink }),
+        ...(links
           ? [
-              SlashCommand.extend({ name: 'nodeLink' }).configure({
-                bridge: nodeBridge,
+              SlashCommand.extend({ name: 'planLink' }).configure({
+                bridge: linkBridge,
                 char: '[[',
                 allowSpaces: true,
               }),
@@ -158,7 +171,7 @@ export function BodyEditor({
         },
       },
     },
-    [fragment, awareness, bridge, nodeBridge, takesFiles, linksNodes],
+    [fragment, awareness, bridge, linkBridge, takesFiles, links, openLink],
   );
 
   useEffect(() => {

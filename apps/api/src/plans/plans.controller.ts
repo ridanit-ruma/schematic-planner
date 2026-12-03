@@ -51,13 +51,13 @@ export class PlansController {
     return this.plans.list(user.id, projectId);
   }
 
-  @Get('projects/:projectId/nodes')
-  findNodes(
+  @Get('projects/:projectId/links')
+  findLinks(
     @CurrentUser() user: AuthUser,
     @Param('projectId') projectId: string,
     @Query('q') query?: string,
   ) {
-    return this.plans.findNodes(user.id, projectId, (query ?? '').slice(0, 200));
+    return this.plans.findLinks(user.id, projectId, (query ?? '').slice(0, 200));
   }
 
   @Post('projects/:projectId/plans')

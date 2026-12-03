@@ -182,3 +182,35 @@ export const FileDrop = Extension.create<FileDropOptions>({
     ];
   },
 });
+
+/**
+ * Ctrl- or ⌘-click opens a link. A plain click places the caret, as it must in
+ * something being written, so links in an editable body were not followable.
+ */
+export const LinkOpen = Extension.create<{ open: ((href: string) => void) | null }>({
+  name: 'linkOpen',
+
+  addOptions() {
+    return { open: null };
+  },
+
+  addProseMirrorPlugins() {
+    const open = this.options.open;
+    if (open === null) return [];
+    return [
+      new Plugin({
+        key: new PluginKey('linkOpen'),
+        props: {
+          handleClick: (_view, _pos, event) => {
+            if (!(event.metaKey || event.ctrlKey)) return false;
+            const href = (event.target as Element | null)?.closest('a')?.getAttribute('href');
+            if (href == null || href === '') return false;
+            event.preventDefault();
+            open(href);
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
