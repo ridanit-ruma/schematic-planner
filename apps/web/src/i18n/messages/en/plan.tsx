@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 
 export const plan = {
+  files: {
+    uploading: (count: number) => (count === 1 ? 'Uploading a file…' : `Uploading ${count} files…`),
+    overQuota: 'That would pass your storage limit. Free some space under Settings → Storage.',
+    tooLarge: 'That file is too large to attach.',
+  },
   labels: {
     nodeKind: {
       feature: 'Feature',

@@ -5,6 +5,7 @@ import { Collaboration } from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import { Placeholder } from '@tiptap/extensions';
+import type { JSONContent } from '@tiptap/core';
 import { EditorContent, ReactNodeViewRenderer, useEditor, type Editor } from '@tiptap/react';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { GripVertical } from 'lucide-react';
@@ -17,7 +18,7 @@ import { cn } from '@/lib/utils';
 
 import { matchBlocks, type Block } from './blocks';
 import { CalloutView } from './CalloutView';
-import { MarkdownPaste, SlashCommand, type SlashMenuBridge } from './extensions';
+import { FileDrop, MarkdownPaste, SlashCommand, type SlashMenuBridge } from './extensions';
 import { TableControls } from './TableControls';
 import './editor.css';
 
@@ -38,16 +39,26 @@ export function BodyEditor({
   awareness,
   editable,
   className,
+  onUpload,
+  onError,
 }: {
   fragment: Y.XmlFragment;
   awareness?: Awareness | null;
   editable: boolean;
   className?: string;
+  /** Stores a dropped or pasted file and says what to put in its place. Absent, files are not taken. */
+  onUpload?: (file: File) => Promise<JSONContent>;
+  onError?: (cause: unknown) => void;
 }) {
   const t = useT();
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [active, setActive] = useState(0);
   const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  // Read when a file arrives, so a new callback each render does not rebuild
+  // the editor; only whether files are taken at all is part of what it is.
+  const uploads = useRef({ onUpload, onError });
+  uploads.current = { onUpload, onError };
+  const takesFiles = onUpload !== undefined;
 
   const bridge = useMemo<SlashMenuBridge>(
     () => ({
@@ -92,6 +103,15 @@ export function BodyEditor({
         }),
         SlashCommand.configure({ bridge }),
         MarkdownPaste,
+        FileDrop.configure({
+          upload: takesFiles
+            ? (file) => {
+                const upload = uploads.current.onUpload;
+                return upload === undefined ? Promise.reject(new Error('No upload')) : upload(file);
+              }
+            : null,
+          onError: (cause) => uploads.current.onError?.(cause),
+        }),
       ],
       editorProps: {
         attributes: {
@@ -102,7 +122,7 @@ export function BodyEditor({
         },
       },
     },
-    [fragment, awareness, bridge],
+    [fragment, awareness, bridge, takesFiles],
   );
 
   useEffect(() => {

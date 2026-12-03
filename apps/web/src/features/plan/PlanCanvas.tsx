@@ -176,6 +176,11 @@ function useOpeningFit(doc: Y.Doc, count: number, taken: RefObject<boolean>): vo
   }, [count, fitView, taken]);
 }
 
+/** Where files let go of over the canvas are to go: into a card, or a new node at a point. */
+export type FileDropTarget =
+  | { readonly onto: string }
+  | { readonly position: Position; readonly holder: string | null };
+
 /** What the page around the canvas can ask of it. */
 export interface PlanCanvasHandle {
   /** Makes a node in the middle of the view and opens its title for typing. */
@@ -200,6 +205,7 @@ export function PlanCanvas({
   handle,
   words,
   onError,
+  onDropFiles,
 }: {
   connection: PlanConnection;
   readOnly: boolean;
@@ -223,6 +229,8 @@ export function PlanCanvas({
   };
   /** Something the person asked for that could not be done. */
   onError?: (error: unknown) => void;
+  /** Files dropped from outside the browser. Absent, the canvas does not take them. */
+  onDropFiles?: (files: File[], target: FileDropTarget) => void;
 }) {
   const { store, doc } = connection.bound;
   const nodes = useStore(store, (state) => state.nodes);
@@ -1319,6 +1327,34 @@ export function PlanCanvas({
         const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         hover.current = at;
         connection.publishCursor(at);
+      }}
+      onDragOver={(event) => {
+        // Only files from outside: a drag inside the canvas is React Flow's.
+        if (readOnly || onDropFiles === undefined || !event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(event) => {
+        const files = [...event.dataTransfer.files];
+        if (readOnly || onDropFiles === undefined || files.length === 0) return;
+        event.preventDefault();
+        const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+        // A card under the pointer takes the files into its body; a box's open
+        // floor, like the open canvas, gets a new node of its own.
+        const landed = document.elementFromPoint(event.clientX, event.clientY);
+        const id = landed?.closest('.react-flow__node')?.getAttribute('data-id') ?? null;
+        const card = nodes.find(
+          (candidate) => candidate.id === id && !isGroup(candidate.data.node, candidate.data.childCount),
+        );
+        if (card !== undefined) {
+          onDropFiles(files, { onto: card.id });
+          return;
+        }
+        const corner = { x: at.x - CARD.width / 2, y: at.y - CARD.minHeight / 2 };
+        onDropFiles(files, {
+          position: grid.on ? snapTo(corner, grid.step, grid.anchor, CARD.minHeight) : corner,
+          holder: holderAt(at),
+        });
       }}
       onPointerLeave={() => {
         hover.current = null;

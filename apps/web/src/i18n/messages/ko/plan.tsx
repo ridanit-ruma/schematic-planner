@@ -13,6 +13,11 @@ const subject = (name: string, particle?: '을' | '이' | '으로'): string => {
 };
 
 export const plan: Messages['plan'] = {
+  files: {
+    uploading: (count: number) => (count === 1 ? '파일 올리는 중…' : `파일 ${count}개 올리는 중…`),
+    overQuota: '저장 공간 한도를 넘습니다. 설정 → 저장 공간에서 공간을 비워 주세요.',
+    tooLarge: '첨부하기에 너무 큰 파일입니다.',
+  },
   labels: {
     nodeKind: {
       feature: '기능',

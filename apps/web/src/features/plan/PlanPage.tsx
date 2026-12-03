@@ -17,15 +17,16 @@ import { Input } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { NotFound, Problem, Spinner } from '@/components/ui/feedback';
 import { useT } from '@/i18n';
-import { downloadExport, plans } from '@/lib/api';
+import { downloadExport, plans, storage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { usePlanVocabulary } from '@/lib/vocabulary';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { EdgeInspector } from './EdgeInspector';
 import { HistoryPanel } from './HistoryPanel';
+import { attachmentContent, attachmentMarkdown, fileTitle, uploadProblem } from './attachments';
 import { Inspector } from './Inspector';
-import { PlanCanvas, type PlanCanvasHandle } from './PlanCanvas';
+import { PlanCanvas, type FileDropTarget, type PlanCanvasHandle } from './PlanCanvas';
 import { SourcesPanel } from './SourcesPanel';
 import { VersionsPanel } from './VersionsPanel';
 import { TitleBlock } from './TitleBlock';
@@ -195,6 +196,77 @@ function PlanWorkspace({
     selectComment(id);
   };
 
+  const [uploading, setUploading] = useState(0);
+
+  /** Stores files one after another, in the order given; stops at the first refusal. */
+  const upload = async (files: readonly File[]) => {
+    setUploading((count) => count + files.length);
+    try {
+      const stored = [];
+      for (const file of files) {
+        stored.push(await storage.upload(planId, file));
+        setUploading((count) => count - 1);
+      }
+      return stored;
+    } catch (cause) {
+      throw uploadProblem(cause);
+    } finally {
+      setUploading(0);
+    }
+  };
+
+  const uploadOne = async (file: File) => attachmentContent((await upload([file]))[0]!);
+
+  /** Files dropped on a card go into its body; dropped anywhere else they become a node there. */
+  const dropFiles = async (files: File[], target: FileDropTarget): Promise<void> => {
+    try {
+      const stored = await upload(files);
+      const markdown = stored.map(attachmentMarkdown).join('\n\n');
+      if ('onto' in target) {
+        // Read after the upload, so whatever was typed meanwhile is kept.
+        const body = nodes.find((node) => node.id === target.onto)?.data.node.body ?? '';
+        apply([
+          {
+            op: 'upsert_node',
+            node: {
+              slug: target.onto,
+              body: body.trim() === '' ? markdown : `${body.trimEnd()}\n\n${markdown}`,
+            },
+          },
+        ]);
+        return;
+      }
+      const title = fileTitle(files[0]!.name).slice(0, 200) || files[0]!.name;
+      const slug = uniqueSlug(
+        title,
+        nodes.map((node) => node.id),
+      );
+      apply([
+        {
+          op: 'upsert_node',
+          node: {
+            slug,
+            title,
+            body: markdown,
+            position: { x: Math.round(target.position.x), y: Math.round(target.position.y) },
+            pinned: true,
+          },
+        },
+        ...(target.holder === null
+          ? []
+          : [
+              {
+                op: 'upsert_edge' as const,
+                edge: { kind: 'contains' as const, from: target.holder, to: slug },
+              },
+            ]),
+      ]);
+      select(slug);
+    } catch (cause) {
+      setError(cause);
+    }
+  };
+
   const arrange = async (): Promise<void> => {
     // ELK is a large dependency and only the arrange button needs it, so it is
     // fetched on first use rather than shipped in the initial bundle.
@@ -267,6 +339,12 @@ function PlanWorkspace({
         onVersions={toggle('versions')}
       />
 
+      {uploading > 0 ? (
+        <div className="border-b border-rule px-3 py-2 text-xs text-ink-muted" role="status">
+          {t.plan.files.uploading(uploading)}
+        </div>
+      ) : null}
+
       {(error ?? reading.saved.error) !== null ? (
         <div className="border-b border-rule px-3 py-2">
           <Problem error={error ?? reading.saved.error} />
@@ -338,6 +416,7 @@ function PlanWorkspace({
                 handle={canvas}
                 words={words}
                 onError={setError}
+                onDropFiles={(files, target) => void dropFiles(files, target)}
               />
             </div>
           )}
@@ -352,6 +431,8 @@ function PlanWorkspace({
             onApplyOps={apply}
             onRenamed={select}
             onClose={() => select(null)}
+            onUpload={uploadOne}
+            onError={setError}
             words={words}
           />
         ) : selectedEdgeData !== null ? (

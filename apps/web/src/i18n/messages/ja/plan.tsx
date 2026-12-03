@@ -3,6 +3,12 @@ import type { ReactNode } from 'react';
 import type { Messages } from '../en';
 
 export const plan: Messages['plan'] = {
+  files: {
+    uploading: (count: number) =>
+      count === 1 ? 'ファイルをアップロード中…' : `${count} 件のファイルをアップロード中…`,
+    overQuota: '保存容量の上限を超えます。設定 → ストレージで空き容量を作ってください。',
+    tooLarge: '添付するには大きすぎるファイルです。',
+  },
   labels: {
     nodeKind: {
       feature: '機能',

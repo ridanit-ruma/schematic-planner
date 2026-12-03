@@ -8,6 +8,7 @@ import {
   type PlanOp,
   type Vocabulary,
 } from '@schematic/schema';
+import type { JSONContent } from '@tiptap/core';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -98,6 +99,8 @@ export function Inspector({
   onApplyOps,
   onRenamed,
   onClose,
+  onUpload,
+  onError,
   words = DEFAULT_WORDS,
 }: {
   doc: Y.Doc;
@@ -110,6 +113,9 @@ export function Inspector({
   onApplyOps: (ops: PlanOp[]) => void;
   /** The panel follows the node it is about when that node is readdressed. */
   onRenamed: (slug: string) => void;
+  /** Stores a file dropped into the body; absent where files are not taken. */
+  onUpload?: (file: File) => Promise<JSONContent>;
+  onError?: (cause: unknown) => void;
   onClose: () => void;
   /** The project's kinds, statuses and tags. Defaults when there is no project to ask. */
   words?: PlanWords;
@@ -307,7 +313,13 @@ export function Inspector({
             body === undefined ? null : readOnly && node.body.trim() === '' ? (
               <p className="text-sm text-ink-faint">{t.plan.inspector.nothingYet}</p>
             ) : (
-              <BodyEditor fragment={body} awareness={awareness} editable={!readOnly} />
+              <BodyEditor
+                fragment={body}
+                awareness={awareness}
+                editable={!readOnly}
+                onUpload={onUpload}
+                onError={onError}
+              />
             )
           }
         </Field>

@@ -3,6 +3,11 @@ import type { ReactNode } from 'react';
 import type { Messages } from '../en';
 
 export const plan: Messages['plan'] = {
+  files: {
+    uploading: (count: number) => (count === 1 ? '正在上傳檔案…' : `正在上傳 ${count} 個檔案…`),
+    overQuota: '這將超出你的儲存上限。請在 設定 → 儲存空間 中釋出空間。',
+    tooLarge: '檔案太大，無法附加。',
+  },
   labels: {
     nodeKind: {
       feature: '功能',
