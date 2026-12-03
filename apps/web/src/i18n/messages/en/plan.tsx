@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react';
 
 export const plan = {
+  document: {
+    outline: 'Outline',
+    noHeadings: 'Headings you write appear here.',
+    tasks: (done: number, total: number) => `${done} of ${total} tasks done`,
+  },
+  files: {
+    uploading: (count: number) => (count === 1 ? 'Uploading a file…' : `Uploading ${count} files…`),
+    overQuota: 'That would pass your storage limit. Free some space under Settings → Storage.',
+    tooLarge: 'That file is too large to attach.',
+  },
   labels: {
     nodeKind: {
       feature: 'Feature',

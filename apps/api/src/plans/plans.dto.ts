@@ -1,4 +1,4 @@
-import { planOpsSchema, planSpecSchema } from '@schematic/schema';
+import { DOCUMENT_MAX, planOpsSchema, planSpecSchema, planTypes } from '@schematic/schema';
 import { z } from 'zod';
 
 export const createPlanSchema = z.object({
@@ -6,8 +6,12 @@ export const createPlanSchema = z.object({
   description: z.string().max(2000).default(''),
   /** Which drawer of the project to file it in. Omitted, the top level. */
   folderId: z.string().min(1).nullish(),
-  /** Optional initial structure, as an agent would submit it. */
+  /** Optional initial structure, as an agent would submit it. A diagram's only. */
   spec: planSpecSchema.optional(),
+  /** A diagram of nodes and lines, or a document of Markdown. Fixed once made. */
+  type: z.enum(planTypes).default('diagram'),
+  /** A document's opening text. A document's only. */
+  document: z.string().max(DOCUMENT_MAX).optional(),
 });
 export type CreatePlanInput = z.infer<typeof createPlanSchema> & {
   /** Plans this one is written from. Validated against the project, not the folder. */

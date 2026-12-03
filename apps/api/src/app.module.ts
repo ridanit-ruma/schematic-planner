@@ -16,6 +16,7 @@ import { McpModule } from './mcp/mcp.module.js';
 import { PlansModule } from './plans/plans.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { TrashModule } from './trash/trash.module.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
 @Module({
@@ -55,6 +56,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     FoldersModule,
     PlansModule,
     TrashModule,
+    AttachmentsModule,
     McpModule,
     AdminModule,
     HealthModule,

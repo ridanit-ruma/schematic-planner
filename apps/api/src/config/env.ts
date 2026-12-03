@@ -66,6 +66,10 @@ const envSchema = z.object({
   /** Where uploaded avatars are written. Kept outside any served directory. */
   UPLOAD_DIR: text('./uploads'),
   AVATAR_MAX_BYTES: z.coerce.number().int().min(1024).default(2_097_152),
+  /** Per account, unless the account has its own limit. 500 MB. */
+  STORAGE_DEFAULT_LIMIT_BYTES: z.coerce.number().int().min(0).default(524_288_000),
+  /** One attachment. 25 MB. */
+  ATTACHMENT_MAX_BYTES: z.coerce.number().int().min(1024).default(26_214_400),
 
   COLLAB_PERSIST_DEBOUNCE_MS: z.coerce.number().int().min(0).default(2000),
   COLLAB_PERSIST_MAX_WAIT_MS: z.coerce.number().int().min(0).default(10_000),
@@ -104,7 +108,12 @@ export interface AppConfig {
     readonly authMax: number;
   };
   readonly collab: { readonly debounceMs: number; readonly maxWaitMs: number };
-  readonly uploads: { readonly dir: string; readonly avatarMaxBytes: number };
+  readonly uploads: {
+    readonly dir: string;
+    readonly avatarMaxBytes: number;
+    readonly attachmentMaxBytes: number;
+    readonly defaultLimitBytes: number;
+  };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -177,6 +186,11 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
       debounceMs: env.COLLAB_PERSIST_DEBOUNCE_MS,
       maxWaitMs: env.COLLAB_PERSIST_MAX_WAIT_MS,
     },
-    uploads: { dir: env.UPLOAD_DIR, avatarMaxBytes: env.AVATAR_MAX_BYTES },
+    uploads: {
+      dir: env.UPLOAD_DIR,
+      avatarMaxBytes: env.AVATAR_MAX_BYTES,
+      attachmentMaxBytes: env.ATTACHMENT_MAX_BYTES,
+      defaultLimitBytes: env.STORAGE_DEFAULT_LIMIT_BYTES,
+    },
   };
 }

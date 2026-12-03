@@ -41,6 +41,11 @@ export interface AccountSummary {
   sessions: number;
   /** The last thing they changed in any plan, which is the only honest "active". */
   lastChangeAt: Date | null;
+  /** Bytes of attachments counted against them, and what they may hold. */
+  storageUsed: number;
+  storageLimit: number;
+  /** Whether that limit is their own rather than the instance's default. */
+  storageLimitSet: boolean;
 }
 
 @Injectable()
@@ -165,18 +170,23 @@ export class AdminService {
 
     // One grouped query rather than one per person: a list of accounts should
     // not cost a query per row to draw.
-    const [plans, lastChange] = await Promise.all([
+    const [plans, lastChange, stored] = await Promise.all([
       this.prisma.membership.findMany({ select: { userId: true, workspaceId: true } }),
       this.prisma.planChange.groupBy({
         by: ['userId'],
         _max: { createdAt: true },
       }),
+      this.prisma.attachment.groupBy({ by: ['uploaderId'], _sum: { size: true } }),
     ]);
+    const storedBy = new Map(stored.map((row) => [row.uploaderId, row._sum.size ?? 0]));
     const planCounts = await this.plansPerWorkspace();
     const lastByUser = new Map(lastChange.map((row) => [row.userId, row._max.createdAt]));
     const byUser = new Map<string, number>();
     for (const row of plans) {
-      byUser.set(row.userId, (byUser.get(row.userId) ?? 0) + (planCounts.get(row.workspaceId) ?? 0));
+      byUser.set(
+        row.userId,
+        (byUser.get(row.userId) ?? 0) + (planCounts.get(row.workspaceId) ?? 0),
+      );
     }
 
     return users.map((user) => ({
@@ -193,6 +203,12 @@ export class AdminService {
       keys: user._count.apiKeys,
       sessions: user._count.sessions,
       lastChangeAt: lastByUser.get(user.id) ?? null,
+      storageUsed: storedBy.get(user.id) ?? 0,
+      storageLimit:
+        user.storageLimitBytes === null
+          ? this.config.uploads.defaultLimitBytes
+          : Number(user.storageLimitBytes),
+      storageLimitSet: user.storageLimitBytes !== null,
     }));
   }
 
@@ -225,6 +241,12 @@ export class AdminService {
         data: {
           ...(input.instanceRole === undefined ? {} : { instanceRole: input.instanceRole }),
           ...(suspendedAt === undefined ? {} : { suspendedAt }),
+          ...(input.storageLimitBytes === undefined
+            ? {}
+            : {
+                storageLimitBytes:
+                  input.storageLimitBytes === null ? null : BigInt(input.storageLimitBytes),
+              }),
         },
       }),
       // Suspending has to take effect now, not in fifteen minutes when the
@@ -232,7 +254,9 @@ export class AdminService {
       // half of that -- a session is the refresh token, and the access token is
       // stateless -- so the guard, the key resolver and every authorisation
       // check ask about `suspendedAt` as well.
-      ...(input.suspended === true ? [this.prisma.session.deleteMany({ where: { userId: id } })] : []),
+      ...(input.suspended === true
+        ? [this.prisma.session.deleteMany({ where: { userId: id } })]
+        : []),
     ]);
 
     // And the sockets they already hold, which were authorised when they opened
@@ -303,7 +327,12 @@ export class AdminService {
     ]);
 
     return {
-      accounts: { total: users, suspended, joinedRecently: newUsers, activeRecently: active.length },
+      accounts: {
+        total: users,
+        suspended,
+        joinedRecently: newUsers,
+        activeRecently: active.length,
+      },
       content: {
         workspaces,
         projects,
@@ -356,9 +385,7 @@ export class AdminService {
 
   /** One row per day, so a fortnight reads as a shape rather than a number. */
   private async trend(from: Date): Promise<{ day: string; people: number; agents: number }[]> {
-    const rows = await this.prisma.$queryRaw<
-      { day: Date; people: bigint; agents: bigint }[]
-    >`
+    const rows = await this.prisma.$queryRaw<{ day: Date; people: bigint; agents: bigint }[]>`
       SELECT date_trunc('day', "createdAt") AS day,
              COUNT(*) FILTER (WHERE "apiKeyId" IS NULL) AS people,
              COUNT(*) FILTER (WHERE "apiKeyId" IS NOT NULL) AS agents

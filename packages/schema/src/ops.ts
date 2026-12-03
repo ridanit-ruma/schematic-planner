@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 import {
+  DOCUMENT_MAX,
   edgeId,
+  isDocumentPlan,
   metaSchema,
   planCommentPatchSchema,
   planDocSchema,
@@ -65,6 +67,12 @@ export const planOpSchema = z.discriminatedUnion('op', [
     title: z.string().min(1).max(200).optional(),
     description: z.string().max(2000).optional(),
   }),
+  /**
+   * A document plan's whole text. Applied as the smallest change that turns the
+   * current text into this one, so somebody typing elsewhere in it keeps their
+   * words.
+   */
+  z.object({ op: z.literal('set_document'), markdown: z.string().max(DOCUMENT_MAX) }),
 ]);
 export type PlanOp = z.infer<typeof planOpSchema>;
 export type PlanOpInput = z.input<typeof planOpSchema>;
@@ -175,8 +183,18 @@ export function applyPlanOps(doc: PlanDoc, ops: readonly PlanOp[]): PlanDoc {
   const edges = new Map(doc.edges.map((edge) => [edge.id, edge]));
   const comments = new Map(doc.comments.map((comment) => [comment.id, comment]));
   let { title, description } = doc;
+  let text = doc.document;
+  const document = isDocumentPlan(doc);
 
   for (const op of ops) {
+    // A document has no nodes, lines or notes on a canvas, and a diagram has no
+    // text of its own; an operation for the other kind is a mistake to report,
+    // not one to half-apply.
+    if (op.op === 'set_document' ? !document : document && op.op !== 'set_plan') {
+      throw new PlanOpError(
+        `${op.op} does not apply to a ${document ? 'document' : 'diagram'}`,
+      );
+    }
     switch (op.op) {
       case 'upsert_node': {
         const existing = nodes.get(op.node.slug);
@@ -262,6 +280,10 @@ export function applyPlanOps(doc: PlanDoc, ops: readonly PlanOp[]): PlanDoc {
         if (op.description !== undefined) description = op.description;
         break;
       }
+      case 'set_document': {
+        text = op.markdown;
+        break;
+      }
     }
   }
 
@@ -269,6 +291,7 @@ export function applyPlanOps(doc: PlanDoc, ops: readonly PlanOp[]): PlanDoc {
     ...doc,
     title,
     description,
+    ...(document && { document: text ?? '' }),
     nodes: [...nodes.values()],
     edges: [...edges.values()],
     comments: [...comments.values()],
@@ -292,8 +315,14 @@ export function applyPlanOps(doc: PlanDoc, ops: readonly PlanOp[]): PlanDoc {
  */
 export function restoreOps(
   current: Pick<PlanDoc, 'nodes' | 'edges' | 'comments'>,
-  target: Pick<PlanDoc, 'title' | 'description' | 'nodes' | 'edges' | 'comments'>,
+  target: Pick<PlanDoc, 'title' | 'description' | 'nodes' | 'edges' | 'comments' | 'type' | 'document'>,
 ): PlanOp[] {
+  if (isDocumentPlan(target)) {
+    return [
+      { op: 'set_plan', title: target.title, description: target.description },
+      { op: 'set_document', markdown: target.document ?? '' },
+    ];
+  }
   const keep = <T>(items: readonly T[], key: (item: T) => string) => new Set(items.map(key));
   const nodes = keep(target.nodes, (node) => node.slug);
   const edges = keep(target.edges, (edge) => edge.id);

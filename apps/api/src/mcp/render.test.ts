@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VOCABULARY,
+  emptyPlanDoc,
   planDocSchema,
   validatePlan,
   type Vocabulary,
@@ -11,6 +12,7 @@ import {
   progressLine,
   renderFound,
   renderHistory,
+  renderApplied,
   renderNext,
   renderNodes,
   renderPlan,
@@ -189,6 +191,33 @@ describe('renderPlanList', () => {
     expect(lines[1]).toBe('  Specs');
     expect(lines[2]).toBe('    Invoices');
     expect(lines[3]?.startsWith('      Invoice rendering')).toBe(true);
+  });
+});
+
+describe('renderApplied', () => {
+  it('says what the batch touched and nothing else', () => {
+    const reply = renderApplied(
+      doc,
+      [
+        { op: 'upsert_node', node: { slug: 'auth', title: 'Auth' } },
+        { op: 'upsert_edge', edge: { kind: 'depends_on', from: 'auth', to: 'db' } },
+        { op: 'delete_node', slug: 'gone' },
+      ],
+      'rev-1',
+    );
+    expect(reply).toContain('Applied 3 operation(s).');
+    expect(reply).toContain('auth "Auth" (task/idea)');
+    expect(reply).toContain('depends_on auth -> db');
+    expect(reply).toContain('Removed: gone');
+    expect(reply).toContain('3 nodes');
+    expect(reply).toContain('Revision: rev-1');
+    expect(reply).not.toContain('Group');
+  });
+
+  it('follows a renamed node to its new name', () => {
+    const reply = renderApplied(doc, [{ op: 'rename_node', from: 'old', to: 'db' }], 'r');
+    expect(reply).toContain('db "Database"');
+    expect(reply).toContain('Renamed: old -> db');
   });
 });
 
@@ -665,5 +694,13 @@ describe('renderValidation', () => {
       'warning "lone" (lone) is connected to nothing.',
       'warning "lone" (lone) has kind "epic", which the project does not define.',
     ]);
+  });
+});
+
+describe('what a document reports after apply_ops', () => {
+  it('says how long the text is, not how many nodes it has', () => {
+    const doc = { ...emptyPlanDoc('d1', 'Notes'), type: 'document' as const, document: 'Hello.' };
+    const reply = renderApplied(doc, [{ op: 'set_document', markdown: 'Hello.' }], 'r1');
+    expect(reply).toBe('Applied 1 operation(s).\nThe document is 6 characters. Revision: r1');
   });
 });

@@ -9,12 +9,14 @@ import { layoutPlan } from '@schematic/layout';
 import {
   applyPlanOps,
   emptyPlanDoc,
+  isDocumentPlan,
   normalizeEdge,
   planDocFromSnapshot,
   planEdgeInputSchema,
   restoreOps,
   type PlanDoc,
   type PlanOp,
+  type PlanType,
   type PlanSpec,
 } from '@schematic/schema';
 import {
@@ -48,11 +50,22 @@ import { PlanDocumentsService, type ChangeActor } from './plan-documents.service
 import { recordVersion } from './plan-version-record.js';
 import type { CreatePlanInput, LayoutInput, ShareInput, UpdatePlanInput } from './plans.dto.js';
 
+/** A node a document can link to. */
+export interface NodeTarget {
+  planId: string;
+  planTitle: string;
+  slug: string;
+  title: string;
+}
+
+const NODE_TARGETS = 20;
+
 export interface PlanSummary {
   id: string;
   title: string;
   description: string;
   nodeCount: number;
+  type: PlanType;
   updatedAt: Date;
   /** Which drawer of the project, or null for its top level. */
   folderId: string | null;
@@ -119,7 +132,13 @@ export interface WorkspaceNavigation {
     /** `parentId` is null for a folder at the project's own top level. */
     folders: { id: string; name: string; parentId: string | null }[];
     /** `folderId` is null for a plan at the project's own top level. */
-    plans: { id: string; title: string; updatedAt: Date; folderId: string | null }[];
+    plans: {
+      id: string;
+      title: string;
+      type: 'DIAGRAM' | 'DOCUMENT';
+      updatedAt: Date;
+      folderId: string | null;
+    }[];
   }[];
 }
 
@@ -138,26 +157,75 @@ export class PlansService {
     private readonly vocabulary: VocabularyService,
   ) {}
 
+  /**
+   * Diagram nodes in a project whose title or identifier holds `query`, for a
+   * document to link to. Most recently changed plans first; the projection is
+   * read, never the live document.
+   */
+  async findNodes(userId: string, projectId: string, query: string): Promise<NodeTarget[]> {
+    await this.access.requireProject(userId, projectId, 'VIEWER');
+    const hidden = await hiddenFolderIds(this.prisma, { projectId });
+    const plans = await this.prisma.plan.findMany({
+      where: { projectId, type: 'DIAGRAM', deletedAt: null, ...outsideFolders(hidden) },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true, title: true, description: true, snapshot: true },
+    });
+    const needle = query.trim().toLowerCase();
+    const found: NodeTarget[] = [];
+    for (const plan of plans) {
+      for (const node of planDocFromSnapshot(plan.snapshot, plan).nodes) {
+        if (found.length >= NODE_TARGETS) return found;
+        if (
+          needle === '' ||
+          node.title.toLowerCase().includes(needle) ||
+          node.slug.includes(needle)
+        ) {
+          found.push({
+            planId: plan.id,
+            planTitle: plan.title,
+            slug: node.slug,
+            title: node.title,
+          });
+        }
+      }
+    }
+    return found;
+  }
+
   async list(userId: string, projectId: string): Promise<PlanSummary[]> {
     await this.access.requireProject(userId, projectId, 'VIEWER');
     const hidden = await hiddenFolderIds(this.prisma, { projectId });
     const plans = await this.prisma.plan.findMany({
       where: { projectId, deletedAt: null, ...outsideFolders(hidden) },
       orderBy: { updatedAt: 'desc' },
+      // Not the ydoc: the list reads the projection, and the CRDT is the largest
+      // column in the row.
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        snapshot: true,
+        updatedAt: true,
+        folderId: true,
+      },
     });
 
-    return plans.map((plan) => ({
-      id: plan.id,
-      title: plan.title,
-      description: plan.description,
-      nodeCount: planDocFromSnapshot(plan.snapshot, {
+    return plans.map((plan) => {
+      const doc = planDocFromSnapshot(plan.snapshot, {
         id: plan.id,
         title: plan.title,
         description: plan.description,
-      }).nodes.length,
-      updatedAt: plan.updatedAt,
-      folderId: plan.folderId,
-    }));
+      });
+      return {
+        id: plan.id,
+        title: plan.title,
+        description: plan.description,
+        nodeCount: doc.nodes.length,
+        type: doc.type ?? 'diagram',
+        updatedAt: plan.updatedAt,
+        folderId: plan.folderId,
+      };
+    });
   }
 
   /**
@@ -243,7 +311,9 @@ export class PlansService {
   async agentNames(
     rows: readonly ({ apiKeyId: string | null } | undefined)[],
   ): Promise<Map<string, string>> {
-    const ids = [...new Set(rows.map((row) => row?.apiKeyId).filter((id) => id !== null && id !== undefined))];
+    const ids = [
+      ...new Set(rows.map((row) => row?.apiKeyId).filter((id) => id !== null && id !== undefined)),
+    ];
     if (ids.length === 0) return new Map();
 
     const keys = await this.prisma.apiKey.findMany({
@@ -289,7 +359,7 @@ export class PlansService {
           plans: {
             where: { deletedAt: null },
             orderBy: { updatedAt: 'desc' },
-            select: { id: true, title: true, updatedAt: true, folderId: true },
+            select: { id: true, title: true, type: true, updatedAt: true, folderId: true },
           },
         },
       }),
@@ -316,6 +386,12 @@ export class PlansService {
     actor: ChangeActor = { userId },
   ): Promise<PlanDoc> {
     await this.access.requireProject(userId, projectId, 'EDITOR');
+    if (input.type === 'document' && input.spec !== undefined) {
+      throw new BadRequestException('A document has no nodes or lines to start with; give it text');
+    }
+    if (input.type !== 'document' && input.document !== undefined) {
+      throw new BadRequestException('Only a document has text of its own');
+    }
     if (input.folderId != null) {
       const drawer = await this.access.requireFolder(userId, input.folderId, 'EDITOR');
       if (drawer.projectId !== projectId) throw new NotFoundException('Folder not found');
@@ -327,6 +403,7 @@ export class PlansService {
         folderId: input.folderId ?? null,
         title: input.title,
         description: input.description,
+        type: input.type === 'document' ? 'DOCUMENT' : 'DIAGRAM',
         snapshot: emptyPlanDoc('pending', input.title),
       },
     });
@@ -495,7 +572,7 @@ export class PlansService {
         ...(input.description !== undefined && { description: input.description }),
       },
     ];
-    return this.applyOps(userId, planId, ops, actor);
+    return (await this.applyOps(userId, planId, ops, actor)).doc;
   }
 
   /**
@@ -529,9 +606,7 @@ export class PlansService {
     const crossesWorkspace = from.workspaceId !== to.workspaceId;
     await this.prisma.$transaction([
       this.prisma.plan.update({ where: { id: planId }, data: { projectId, folderId } }),
-      ...(crossesWorkspace
-        ? [this.prisma.planShare.deleteMany({ where: { planId } })]
-        : []),
+      ...(crossesWorkspace ? [this.prisma.planShare.deleteMany({ where: { planId } })] : []),
     ]);
     return { ok: true };
   }
@@ -586,7 +661,7 @@ export class PlansService {
     ops: readonly PlanOp[],
     actor: ChangeActor = { userId },
     expectedRevision?: string,
-  ): Promise<PlanDoc> {
+  ): Promise<{ doc: PlanDoc; revision: string }> {
     await this.access.requirePlan(userId, planId, 'EDITOR');
 
     // Both writes below are one act, so they carry one batch: placing what was
@@ -596,45 +671,42 @@ export class PlansService {
     // What the plan was before an agent's batch, so a person can take it back.
     let before: PlanDoc | null = null;
 
-    const applied = await this.refusingStale(() =>
-      this.collab.withDocument(
-      planId,
-      (document) => {
-        // Compared here and nowhere else. Read the revision before opening the
-        // document and the check races the very thing it guards: the plan can
-        // move between the comparison and the write. Inside the transaction the
-        // two are one act, and a batch that loses writes nothing at all.
-        if (expectedRevision !== undefined) {
-          const current = planRevision(document);
-          if (current !== expectedRevision) throw new StaleRevisionError(expectedRevision, current);
+    const result = await this.refusingStale(() =>
+      this.collab.session(planId, batched, async (write) => {
+        const applied = await write((document) => {
+          // Compared here and nowhere else. Read the revision before opening the
+          // document and the check races the very thing it guards: the plan can
+          // move between the comparison and the write. Inside the transaction the
+          // two are one act, and a batch that loses writes nothing at all.
+          if (expectedRevision !== undefined) {
+            const current = planRevision(document);
+            if (current !== expectedRevision)
+              throw new StaleRevisionError(expectedRevision, current);
+          }
+          if (actor.apiKeyId != null) before = readPlanDoc(document).doc;
+          applyOpsToDoc(document, ops, ORIGIN_AGENT);
+          return this.documents.project(planId, document).doc;
+        });
+
+        // Agents declare structure and never coordinates, so everything they add
+        // arrives unplaced. Placing it here is what keeps that promise: without it a
+        // batch of new nodes piles up on the origin until somebody presses Arrange.
+        // No revision check on this one: placing what was just added is the tail
+        // of the same act, on the same open document.
+        let doc = applied;
+        if (applied.nodes.some((node) => node.position === null)) {
+          const { positions, sizes, labels } = await layoutPlan(applied, { scope: 'unpinned' });
+          doc = await write((document) => {
+            commitLayout(document, positions, ORIGIN_LAYOUT, sizes, labels);
+            return this.documents.project(planId, document).doc;
+          });
         }
-        if (actor.apiKeyId != null) before = readPlanDoc(document).doc;
-        applyOpsToDoc(document, ops, ORIGIN_AGENT);
-        return this.documents.project(planId, document).doc;
-      },
-      batched,
-      ),
+        return { doc, revision: await write((document) => planRevision(document)) };
+      }),
     );
 
     if (before !== null) await recordVersion(this.prisma, planId, before, 'before-agent', actor);
-
-    // Agents declare structure and never coordinates, so everything they add
-    // arrives unplaced. Placing it here is what keeps that promise: without it a
-    // batch of new nodes piles up on the origin until somebody presses Arrange.
-    if (!applied.nodes.some((node) => node.position === null)) return applied;
-
-    // No check on this one: placing what was just added is the tail of the same
-    // act, and the revision it would be compared against is the one this call
-    // itself just moved.
-    const { positions, sizes, labels } = await layoutPlan(applied, { scope: 'unpinned' });
-    return this.collab.withDocument(
-      planId,
-      (document) => {
-        commitLayout(document, positions, ORIGIN_LAYOUT, sizes, labels);
-        return this.documents.project(planId, document).doc;
-      },
-      batched,
-    );
+    return result;
   }
 
   /**
@@ -673,7 +745,9 @@ export class PlansService {
     await this.access.requirePlan(userId, planId, 'EDITOR');
 
     const doc = await this.current(planId);
-    if (actor.apiKeyId != null) await recordVersion(this.prisma, planId, doc, 'before-agent', actor);
+    if (isDocumentPlan(doc)) throw new BadRequestException('A document has nothing to arrange');
+    if (actor.apiKeyId != null)
+      await recordVersion(this.prisma, planId, doc, 'before-agent', actor);
     const { positions, sizes, labels } = await layoutPlan(doc, {
       direction: input.direction,
       scope: input.scope,
@@ -783,10 +857,10 @@ export class PlansService {
     // Repaired rather than replaced when it does not parse: one bad node used
     // to make the whole plan read as empty.
     const doc = planDocFromSnapshot(plan.snapshot, {
-        id: plan.id,
-        title: plan.title,
-        description: plan.description,
-      });
+      id: plan.id,
+      title: plan.title,
+      description: plan.description,
+    });
     return { ...doc, id: plan.id, updatedAt: plan.updatedAt.toISOString() };
   }
 
@@ -796,6 +870,7 @@ export class PlansService {
       ...emptyPlanDoc(planId, input.title),
       description: input.description,
       updatedAt: new Date().toISOString(),
+      ...(input.type === 'document' && { type: 'document', document: input.document ?? '' }),
     };
     if (input.spec === undefined) return base;
 

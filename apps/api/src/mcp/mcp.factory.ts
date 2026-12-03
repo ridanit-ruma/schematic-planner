@@ -5,6 +5,7 @@ import {
   findNode,
   planOpsSchema,
   tracePlan,
+  isDocumentPlan,
   validatePlan,
   type PlanDoc,
   type PlanOp,
@@ -24,6 +25,7 @@ import { agentAuthor, signComments } from './authorship.js';
 import {
   matchingLine,
   renderFound,
+  renderApplied,
   renderNext,
   renderHistory,
   renderNodes,
@@ -223,6 +225,7 @@ export class McpFactory {
                 id: plan.id,
                 title: plan.title,
                 nodeCount: plan.nodeCount,
+                type: plan.type,
                 folderId: plan.folderId,
               })),
             });
@@ -333,6 +336,12 @@ export class McpFactory {
             this.plans.provenance(identity.userId, planId),
             this.vocabulary.ofPlan(planId),
           ]);
+          if (isDocumentPlan(doc)) {
+            return text(
+              `# ${doc.title}\n(a document: change it with apply_ops and set_document)\n\n` +
+                `${doc.document ?? ''}\n\n${renderProvenance(provenance)}Revision: ${revision}`,
+            );
+          }
           return text(
             `${renderPlan(doc, view, vocabulary)}\n\n${renderVocabulary(vocabulary)}\n\n` +
               `${renderProvenance(provenance)}Revision: ${revision}`,
@@ -394,12 +403,24 @@ export class McpFactory {
                   planTitle: doc.title,
                   workspace: target.slug,
                   project: project.slug,
-                  folder: summary.folderId === null
-                    ? null
-                    : (drawerName.get(summary.folderId) ?? null),
+                  folder:
+                    summary.folderId === null ? null : (drawerName.get(summary.folderId) ?? null),
                 };
 
-                for (const node of doc.nodes) {
+                // A document is searched as one thing: its title and its text.
+                const things = isDocumentPlan(doc)
+                  ? [
+                      {
+                        slug: 'document',
+                        kind: 'document',
+                        status: '',
+                        title: doc.title,
+                        tags: [],
+                        body: doc.document ?? '',
+                      },
+                    ]
+                  : doc.nodes;
+                for (const node of things) {
                   if (found.length >= limit) break;
                   const hit = whereItMatches(node, needles);
                   if (hit === null) continue;
@@ -565,7 +586,16 @@ export class McpFactory {
           'draw that.',
         inputSchema: createPlanShape,
       },
-      async ({ title, description, workspace, projectSlug, folder, sourceSpecIds }) => {
+      async ({
+        title,
+        description,
+        type,
+        document,
+        workspace,
+        projectSlug,
+        folder,
+        sourceSpecIds,
+      }) => {
         try {
           const { projectId } = await this.resolveProject(identity, workspace, projectSlug);
           const filed =
@@ -576,13 +606,20 @@ export class McpFactory {
           const doc = await this.plans.create(
             identity.userId,
             projectId,
-            { title, description, folderId: filed },
+            { title, description, folderId: filed, type, document },
             { userId: identity.userId, apiKeyId: identity.keyId },
           );
           // After the plan exists, because a source is validated against the
           // project the plan is in and a plan that does not exist is in none.
           if (sourceSpecIds !== undefined && sourceSpecIds.length > 0) {
             await this.plans.setSources(identity.userId, doc.id, sourceSpecIds);
+          }
+          if (type === 'document') {
+            return text(
+              `Created document ${doc.id}.\n` +
+                `Open it at ${this.planUrl(doc.id)}\n` +
+                `Rewrite it with apply_ops and one set_document op holding the whole text.`,
+            );
           }
           const vocabulary = await this.vocabulary.ofProject(projectId);
           return text(
@@ -818,10 +855,11 @@ export class McpFactory {
           'How a plan grows once it exists, and the only write door. Takes the plan id from ' +
           'create_plan or list_plans, so it changes a drawing that is already there — ' +
           'including one somebody else made.\n\n' +
-          'Call it as often as you like. Each batch is applied in one transaction and reaches ' +
-          'every open canvas at once, so a person looking at the plan watches it change under ' +
-          'them rather than being handed a finished picture. Node upserts are keyed by slug, ' +
-          'so retrying never duplicates.\n\n' +
+          'Each batch is applied in one transaction and reaches every open canvas at once. ' +
+          'Make each batch one step of the drawing — a part with its nodes and lines — rather ' +
+          'than one node: every call is a round trip. The reply lists only what the batch touched and the new revision; ' +
+          'get_plan shows the whole plan. Node upserts are keyed by slug, so retrying never ' +
+          'duplicates.\n\n' +
           'upsert_comment leaves a note on the drawing rather than changing it: a question, ' +
           'an objection, something you are unsure of. Use it when you would otherwise have to ' +
           'guess — a note sits on the canvas where a person will see it and can answer, which ' +
@@ -850,18 +888,15 @@ export class McpFactory {
           ]);
           const checked = checkVocabulary(signed, before, vocabulary);
           if (!checked.ok) return failure(checked.message);
-          const doc = await this.plans.applyOps(
+          const { doc, revision } = await this.plans.applyOps(
             identity.userId,
             planId,
             checked.ops,
             { userId: identity.userId, apiKeyId: identity.keyId },
             expectedRevision,
           );
-          const revision = await this.plans.revision(planId);
-          const doubled = doubledFlows(doc, checked.ops);
           return text(
-            `Applied ${ops.length} operation(s).\n\n${doubled}${renderPlan(doc, 'outline', vocabulary)}` +
-              `\n\nRevision: ${revision}`,
+            `${doubledFlows(doc, checked.ops)}${renderApplied(doc, checked.ops, revision)}`,
           );
         } catch (error) {
           return failure(reason(error));

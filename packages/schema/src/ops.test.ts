@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeDoc } from './fixtures.js';
-import { planDocSchema } from './plan.js';
+import { emptyPlanDoc, planDocSchema } from './plan.js';
+import { planDocFromSnapshot } from './sanitize.js';
 import { PlanOpError, applyPlanOps, planOpsSchema, restoreOps } from './ops.js';
 
 const parse = (ops: unknown[]) => planOpsSchema.parse(ops);
@@ -234,5 +235,42 @@ describe('upsert_edge naming an existing id for other ends', () => {
       { op: 'upsert_edge', edge: { id: 'line', kind: 'flows_to', from: 'c', to: 'b' } },
     ]).edges;
     expect(edge).toMatchObject({ from: 'c', waypoints: [], fromSide: null });
+  });
+});
+
+describe('a document plan', () => {
+  const document = { ...emptyPlanDoc('d1', 'Notes'), type: 'document' as const, document: '# Notes' };
+
+  it('takes its text from set_document', () => {
+    const next = applyPlanOps(document, [{ op: 'set_document', markdown: '# Notes\n\nMore.' }]);
+    expect(next.document).toBe('# Notes\n\nMore.');
+    expect(next.type).toBe('document');
+  });
+
+  it('refuses what only a diagram can hold, and writes nothing', () => {
+    expect(() =>
+      applyPlanOps(document, [{ op: 'upsert_node', node: { slug: 'a', title: 'A' } }]),
+    ).toThrow('upsert_node does not apply to a document');
+  });
+
+  it('is not something a diagram can be given', () => {
+    expect(() =>
+      applyPlanOps(emptyPlanDoc('p1', 'Plan'), [{ op: 'set_document', markdown: 'x' }]),
+    ).toThrow('set_document does not apply to a diagram');
+  });
+
+  it('is restored by its text', () => {
+    const later = { ...document, document: 'changed' };
+    const ops = restoreOps(later, document);
+    expect(applyPlanOps(later, ops).document).toBe('# Notes');
+  });
+
+  it('survives a snapshot that has to be repaired', () => {
+    const repaired = planDocFromSnapshot(
+      { title: 'Notes', type: 'document', document: 'Text', nodes: 'broken' },
+      { id: 'd1', title: 'Notes', description: '' },
+    );
+    expect(repaired.type).toBe('document');
+    expect(repaired.document).toBe('Text');
   });
 });

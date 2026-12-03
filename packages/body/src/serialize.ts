@@ -151,6 +151,20 @@ function blockOut(node: JSONContent): M.BlockContent | null {
     }
     case 'horizontalRule':
       return { type: 'thematicBreak' };
+    case 'image': {
+      const attrs = node.attrs ?? {};
+      return {
+        type: 'paragraph',
+        children: [
+          {
+            type: 'image',
+            url: String(attrs['src'] ?? ''),
+            alt: String(attrs['alt'] ?? ''),
+            title: typeof attrs['title'] === 'string' ? attrs['title'] : null,
+          },
+        ],
+      };
+    }
     case 'table':
       return table(content);
     case 'details': {

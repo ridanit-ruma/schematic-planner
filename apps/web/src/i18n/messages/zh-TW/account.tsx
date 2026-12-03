@@ -3,10 +3,25 @@ import type { ReactNode } from 'react';
 import type { Messages } from '../en';
 
 export const account: Messages['account'] = {
+  storage: {
+    documentTitle: '儲存空間',
+    intro: '放入計畫中的圖片和檔案都計入這裡，無論計畫在哪個工作區。永久刪除計畫會釋出它的檔案。',
+    used: (used: string, limit: string) => `已用 ${used}，共 ${limit}`,
+    nearlyFull: '快滿了。超出上限的上傳會被拒絕。',
+    empty: {
+      title: '還沒有儲存任何檔案',
+      body: '把圖片或檔案拖到計畫或節點上，就會保存在這裡。',
+    },
+    columns: { file: '檔案', plan: '計畫', size: '大小', added: '加入時間', actions: '操作' },
+    inTrash: (title: string) => `${title}（在垃圾桶中）`,
+    remove: '刪除',
+    removeNote: '刪除檔案會立即釋出空間。計畫中原本顯示它的位置會留下失效的圖片或連結。',
+  },
   layout: {
     title: '帳號',
     tabAccount: '帳號',
     tabKeys: 'MCP 金鑰',
+    tabStorage: '儲存空間',
   },
   documentTitle: '帳號',
   client: {

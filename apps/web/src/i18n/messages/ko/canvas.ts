@@ -26,6 +26,10 @@ export const canvas: Messages['canvas'] = {
       hideResolved: (count: number) => `해결된 댓글 ${count}개 숨기기`,
       showResolved: (count: number) => `해결된 댓글 ${count}개 보기`,
     },
+    lock: {
+      lock: '캔버스 잠금: 화면 이동과 확대·축소만',
+      unlock: '편집하려면 캔버스 잠금 해제',
+    },
     grid: {
       snap: '격자에 맞추기',
       stopSnapping: '격자에 맞추지 않기',

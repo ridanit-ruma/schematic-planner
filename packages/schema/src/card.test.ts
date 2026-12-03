@@ -25,6 +25,27 @@ describe('the height a card is drawn at', () => {
     expect(cardHeight('line\n'.repeat(400))).toBe(CARD.maxHeight);
   });
 
+  it('leaves room for the row of tags under the body', () => {
+    expect(cardHeight('one line', CARD.width, true)).toBe(cardHeight('one line') + CARD.tagRow);
+    expect(cardBounds({ body: '', size: null, tags: ['a'] }).height).toBe(
+      CARD.minHeight + CARD.tagRow,
+    );
+  });
+
+  it('fits two wrapped sentences as the card draws them', () => {
+    // 16 padding + 19.25 title + 2 + 16.5 identifier + 6 gap, then 19.5 a line
+    // of body: what was clipped when a line was counted as 16.
+    const drawn = 16 + 19.25 + 2 + 16.5 + 6 + 2 * 19.5;
+    expect(cardHeight('x'.repeat(CARD.charsPerLine * 2))).toBeGreaterThanOrEqual(drawn);
+  });
+
+  it('makes room for a picture on a line of its own', () => {
+    expect(cardHeight('![a](/api/files/t/a.png)')).toBe(CARD.chrome + CARD.imageHeight);
+    expect(cardHeight('Look:\n\n![a](/api/files/t/a.png "Caption")')).toBe(
+      CARD.chrome + 2 * CARD.lineHeight + CARD.imageHeight,
+    );
+  });
+
   it('is the same answer twice, so two layout runs agree', () => {
     const body = 'a body\nwith some lines\nin it';
     expect(cardHeight(body)).toBe(cardHeight(body));
@@ -61,7 +82,8 @@ describe('the box a card occupies', () => {
  */
 describe('a body that is not written in Latin letters', () => {
   const korean = '이 문장은 기본 폭의 카드에서 한 줄을 훌쩍 넘길 만큼 충분히 길게 쓰인 문장입니다.';
-  const latin = 'A sentence long enough that it has to wrap more than once on a card of the standard width.';
+  const latin =
+    'A sentence long enough that it has to wrap more than once on a card of the standard width.';
 
   it('gives a full-width line the room it takes', () => {
     // These two wrap to the same three lines at the standard width, which is

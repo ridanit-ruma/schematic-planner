@@ -5,6 +5,7 @@ export const shell = {
     you: 'You',
     settings: 'Account settings',
     agentKeys: 'Agent keys',
+    storage: 'Storage',
     instance: 'Instance',
     signOut: 'Sign out',
   },

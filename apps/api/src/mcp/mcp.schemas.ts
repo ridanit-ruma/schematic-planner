@@ -1,4 +1,10 @@
-import { planEdgeKinds, slugSchema, vocabularyValueSchema } from '@schematic/schema';
+import {
+  DOCUMENT_MAX,
+  planEdgeKinds,
+  planTypes,
+  slugSchema,
+  vocabularyValueSchema,
+} from '@schematic/schema';
 import { z } from 'zod';
 
 /**
@@ -98,6 +104,20 @@ export const createPlanShape = {
         'folder has. Omitted, the top level',
     ),
   description: z.string().max(2000).default(''),
+  type: z
+    .enum(planTypes)
+    .default('diagram')
+    .describe(
+      'diagram (nodes and lines, drawn with apply_ops) or document (one Markdown text: notes, ' +
+        'a spec, a write-up). Fixed once made',
+    ),
+  document: z
+    .string()
+    .max(DOCUMENT_MAX)
+    .optional()
+    .describe(
+      "A document's opening Markdown. Link to a diagram's node with [Title](/plan/<id>?node=<slug>)",
+    ),
   sourceSpecIds: z
     .array(z.string().min(1))
     .max(20)
@@ -255,10 +275,9 @@ export const agentOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('rename_node'),
     from: slugSchema.describe("The node's current identifier."),
-    to: slugSchema
-      .describe(
-        "The identifier it should answer to from now on. Every edge, note anchor and containment pointing at it moves with it. Fails if another node already uses it.",
-      ),
+    to: slugSchema.describe(
+      'The identifier it should answer to from now on. Every edge, note anchor and containment pointing at it moves with it. Fails if another node already uses it.',
+    ),
   }),
   z.object({ op: z.literal('upsert_edge'), edge: agentEdgeSchema }),
   z.object({
@@ -312,6 +331,12 @@ export const agentOpSchema = z.discriminatedUnion('op', [
     title: z.string().min(1).max(200).optional(),
     description: z.string().max(2000).optional(),
   }),
+  z
+    .object({ op: z.literal('set_document'), markdown: z.string().max(DOCUMENT_MAX) })
+    .describe(
+      "A document plan's whole text, as Markdown. Only what differs is changed, so a person " +
+        'typing elsewhere in it keeps their words. The only op a document takes besides set_plan',
+    ),
 ]);
 
 export const applyOpsShape = {
@@ -359,7 +384,7 @@ export const deletePlanShape = {
   confirmTitle: z
     .string()
     .min(1)
-    .describe('The plan\'s exact title. Required so a wrong id cannot delete the wrong plan'),
+    .describe("The plan's exact title. Required so a wrong id cannot delete the wrong plan"),
 };
 
 export const listFoldersShape = { workspace: workspaceArg, projectSlug: projectArg };

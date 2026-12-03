@@ -114,6 +114,12 @@ export const admin: Messages['admin'] = {
     suspendTitle: (name: string) => `要將 ${name} 停權嗎？`,
     suspendDescription:
       '對方會立即在所有裝置上登出，且無法再次登入。其工作區、計畫與歷史紀錄都會維持原狀。',
+    storage: (used: string, limit: string) => `已用 ${used}，共 ${limit}`,
+    changeLimit: '變更儲存上限',
+    limitTitle: (name: string) => `${name} 的儲存上限`,
+    limitDescription: '在所有計畫中可上傳的總量。超出上限的上傳會被拒絕；已儲存的檔案不會被刪除。',
+    limitLabel: '上限（MB）',
+    useDefault: '使用預設值',
   },
   usage: {
     documentTitle: '使用情形',

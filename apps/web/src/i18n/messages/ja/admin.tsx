@@ -120,6 +120,13 @@ export const admin: Messages['admin'] = {
     suspendTitle: (name: string) => `${name}を利用停止にしますか？`,
     suspendDescription:
       'すべての場所ですぐにログアウトされ、再びログインできなくなります。ワークスペース、プラン、履歴はそのまま残ります。',
+    storage: (used: string, limit: string) => `${limit} 中 ${used} 使用`,
+    changeLimit: '保存容量の上限を変更',
+    limitTitle: (name: string) => `${name} さんの保存容量の上限`,
+    limitDescription:
+      'すべてのプランを通じてアップロードできる容量です。上限を超えるアップロードは拒否されます。保存済みのファイルは削除されません。',
+    limitLabel: '上限（MB）',
+    useDefault: '既定値を使う',
   },
   usage: {
     documentTitle: '利用状況',

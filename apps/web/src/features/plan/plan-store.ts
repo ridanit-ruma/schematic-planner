@@ -265,7 +265,7 @@ function sizeOfCard(state: PlanState, slug: string, width: number): Box | null {
   if (!state.editable) return null;
   const node = state.nodes.find((candidate) => candidate.id === slug)?.data;
   if (node === undefined || isGroup(node.node, node.childCount)) return null;
-  return { width, height: cardHeight(node.node.body, width) };
+  return { width, height: cardHeight(node.node.body, width, node.node.tags.length > 0) };
 }
 
 export function createPlanStore(doc: Y.Doc) {

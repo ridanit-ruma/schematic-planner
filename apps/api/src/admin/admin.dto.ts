@@ -13,5 +13,7 @@ export type CreateInviteInput = z.infer<typeof createInviteSchema>;
 export const updateAccountSchema = z.object({
   instanceRole: z.enum(['OWNER', 'MEMBER']).optional(),
   suspended: z.boolean().optional(),
+  /** Bytes of attachments the account may hold; null returns it to the default. */
+  storageLimitBytes: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional(),
 });
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;

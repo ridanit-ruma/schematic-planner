@@ -5,6 +5,7 @@ import { Collaboration } from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import { Placeholder } from '@tiptap/extensions';
+import type { JSONContent } from '@tiptap/core';
 import { EditorContent, ReactNodeViewRenderer, useEditor, type Editor } from '@tiptap/react';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { GripVertical } from 'lucide-react';
@@ -15,15 +16,22 @@ import type * as Y from 'yjs';
 import { useT } from '@/i18n';
 import { cn } from '@/lib/utils';
 
-import { matchBlocks, type Block } from './blocks';
+import { matchBlocks } from './blocks';
 import { CalloutView } from './CalloutView';
-import { MarkdownPaste, SlashCommand, type SlashMenuBridge } from './extensions';
+import {
+  FileDrop,
+  MarkdownPaste,
+  SlashCommand,
+  type MenuItem,
+  type SlashMenuBridge,
+} from './extensions';
+import { nodeLinkItem, type NodeTarget } from './node-links';
 import { TableControls } from './TableControls';
 import './editor.css';
 
 export type Awareness = NonNullable<HocuspocusProvider['awareness']>;
 
-type MenuState = SuggestionProps<Block, Block>;
+type MenuState = SuggestionProps<MenuItem, MenuItem>;
 
 /**
  * A node's body as blocks, bound to its Y.XmlFragment.
@@ -38,16 +46,32 @@ export function BodyEditor({
   awareness,
   editable,
   className,
+  onUpload,
+  onError,
+  findNodes,
 }: {
   fragment: Y.XmlFragment;
   awareness?: Awareness | null;
   editable: boolean;
   className?: string;
+  /** Stores a dropped or pasted file and says what to put in its place. Absent, files are not taken. */
+  onUpload?: (file: File) => Promise<JSONContent>;
+  onError?: (cause: unknown) => void;
+  /** Diagram nodes matching what follows `[[`, to link to. Absent, `[[` is only text. */
+  findNodes?: (query: string) => Promise<NodeTarget[]>;
 }) {
   const t = useT();
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [active, setActive] = useState(0);
   const keys = useRef<(event: KeyboardEvent) => boolean>(() => false);
+  // Read when a file arrives, so a new callback each render does not rebuild
+  // the editor; only whether files are taken at all is part of what it is.
+  const uploads = useRef({ onUpload, onError });
+  uploads.current = { onUpload, onError };
+  const takesFiles = onUpload !== undefined;
+  const finder = useRef(findNodes);
+  finder.current = findNodes;
+  const linksNodes = findNodes !== undefined;
 
   const bridge = useMemo<SlashMenuBridge>(
     () => ({
@@ -56,9 +80,23 @@ export function BodyEditor({
         setActive(0);
       },
       onKeyDown: (event) => keys.current(event),
-      items: (query) => matchBlocks(query, t.editor.blocks),
+      items: (query) =>
+        matchBlocks(query, t.editor.blocks).map((block) => ({
+          key: block.id,
+          icon: block.icon,
+          label: t.editor.blocks[block.id],
+          run: block.run,
+        })),
     }),
     [t],
+  );
+  const nodeBridge = useMemo<SlashMenuBridge>(
+    () => ({
+      ...bridge,
+      items: async (query) =>
+        (await (finder.current?.(query) ?? Promise.resolve([])).catch(() => [])).map(nodeLinkItem),
+    }),
+    [bridge],
   );
 
   const editor = useEditor(
@@ -91,7 +129,25 @@ export function BodyEditor({
               : t.editor.placeholder,
         }),
         SlashCommand.configure({ bridge }),
+        ...(linksNodes
+          ? [
+              SlashCommand.extend({ name: 'nodeLink' }).configure({
+                bridge: nodeBridge,
+                char: '[[',
+                allowSpaces: true,
+              }),
+            ]
+          : []),
         MarkdownPaste,
+        FileDrop.configure({
+          upload: takesFiles
+            ? (file) => {
+                const upload = uploads.current.onUpload;
+                return upload === undefined ? Promise.reject(new Error('No upload')) : upload(file);
+              }
+            : null,
+          onError: (cause) => uploads.current.onError?.(cause),
+        }),
       ],
       editorProps: {
         attributes: {
@@ -102,7 +158,7 @@ export function BodyEditor({
         },
       },
     },
-    [fragment, awareness, bridge],
+    [fragment, awareness, bridge, nodeBridge, takesFiles, linksNodes],
   );
 
   useEffect(() => {
@@ -189,7 +245,7 @@ function SlashMenu({
   // Below the `/`, or above it when the screen has no room left underneath.
   const below = window.innerHeight - rect.bottom > 280;
   const style = {
-    left: Math.min(rect.left, window.innerWidth - 232),
+    left: Math.min(rect.left, window.innerWidth - 264),
     ...(below ? { top: rect.bottom + 6 } : { bottom: window.innerHeight - rect.top + 6 }),
   };
 
@@ -198,7 +254,7 @@ function SlashMenu({
       ref={list}
       role="listbox"
       aria-label={t.editor.slash.label}
-      className="fixed z-50 max-h-64 w-56 overflow-y-auto rounded-lg bg-surface-3 p-1 elevated"
+      className="fixed z-50 max-h-64 w-64 overflow-y-auto rounded-lg bg-surface-3 p-1 elevated"
       style={style}
       // Keep the editor's selection where the `/` is.
       onMouseDown={(event) => event.preventDefault()}
@@ -206,24 +262,29 @@ function SlashMenu({
       {menu.items.length === 0 ? (
         <p className="px-2 py-1.5 text-sm text-ink-faint">{t.editor.slash.noMatch}</p>
       ) : (
-        menu.items.map((block, index) => {
-          const Icon = block.icon;
+        menu.items.map((item, index) => {
+          const Icon = item.icon;
           return (
             <button
-              key={block.id}
+              key={item.key}
               type="button"
               role="option"
               aria-selected={index === active}
               data-active={index === active}
               onMouseEnter={() => onHover(index)}
-              onClick={() => menu.command(block)}
+              onClick={() => menu.command(item)}
               className={cn(
                 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink',
                 index === active && 'bg-surface-2',
               )}
             >
-              <Icon className="size-3.5 text-ink-muted" />
-              {t.editor.blocks[block.id]}
+              <Icon className="size-3.5 shrink-0 text-ink-muted" />
+              <span className="min-w-0 truncate">{item.label}</span>
+              {item.hint === undefined ? null : (
+                <span className="ml-auto min-w-0 shrink truncate text-xs text-ink-faint">
+                  {item.hint}
+                </span>
+              )}
             </button>
           );
         })

@@ -51,7 +51,15 @@ const ALLOWED = [
   'td',
   'details',
   'summary',
+  'img',
 ];
+
+/**
+ * Pictures stored here, and only those. An image from anywhere else is drawn
+ * as a link to it: loading it would tell its host who opened this plan, and a
+ * plan reaches readers through share links who never agreed to that.
+ */
+const STORED = '/api/files/';
 
 /** Toggles, callouts and line breaks, drawn the way the editor draws them. */
 const remarkBody = () => (tree: Parameters<typeof shapeForDisplay>[0], file: { value: unknown }) =>
@@ -116,6 +124,27 @@ function Rendered({
                 {children}
               </a>
             ),
+          img: ({ src, alt }) => {
+            const url = typeof src === 'string' ? src : '';
+            if (!url.startsWith(STORED)) {
+              return url === '' ? (
+                <span>{alt}</span>
+              ) : (
+                <a href={url} target="_blank" rel="noreferrer noopener nofollow">
+                  {alt === undefined || alt === '' ? url : alt}
+                </a>
+              );
+            }
+            // A fixed height, so the card measured on the server is the card drawn.
+            return (
+              <img
+                src={url}
+                alt={alt ?? ''}
+                loading="lazy"
+                className="block h-40 w-full rounded-sm bg-surface-3 object-contain"
+              />
+            );
+          },
           li: ({ children, className: liClass, node, ...rest }) => {
             const marked = String(liClass ?? '').includes('task-list-item');
             if (!marked) {

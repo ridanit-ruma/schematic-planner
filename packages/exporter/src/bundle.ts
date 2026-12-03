@@ -10,6 +10,7 @@ import { toCanvas } from './canvas.js';
 import { planSummary } from './fences.js';
 import { linkText, oneLine } from './inline.js';
 import { nodeToMarkdown } from './markdown.js';
+import { fileName } from './names.js';
 import { assignPaths } from './paths.js';
 
 export interface ExportFile {
@@ -121,6 +122,7 @@ function overview(
  * randomness. The same plan always produces byte-identical output.
  */
 export function exportPlan(doc: PlanDoc, options: ExportOptions = {}): ExportBundle {
+  if (doc.type === 'document') return exportDocument(doc, options);
   const graph = buildPlanGraph(doc);
   const { fileOf, warnings } = assignPaths(doc, graph);
 
@@ -155,4 +157,19 @@ export function exportPlan(doc: PlanDoc, options: ExportOptions = {}): ExportBun
   }
 
   return { files, warnings };
+}
+
+/** A document is its own Markdown file, named for its title. */
+function exportDocument(doc: PlanDoc, options: ExportOptions): ExportBundle {
+  const intro = doc.description.trim() === '' ? '' : `${doc.description.trim()}\n\n`;
+  const files: ExportFile[] = [
+    {
+      path: `${fileName(doc.title, 'document')}.md`,
+      content: `# ${doc.title}\n\n${intro}${(doc.document ?? '').trim()}\n`,
+    },
+  ];
+  if (options.planJson !== false) {
+    files.push({ path: 'plan.json', content: `${JSON.stringify(doc, null, 2)}\n` });
+  }
+  return { files, warnings: [] };
 }

@@ -147,14 +147,26 @@ export class CollabService implements OnModuleDestroy {
     mutate: (document: Document) => T,
     actor?: ChangeActor,
   ): Promise<T> {
-    const connection = await this.hocuspocus.openDirectConnection(planId);
-    let result: T | undefined;
-    let failure: unknown;
+    return this.session(planId, actor, (write) => write(mutate));
+  }
 
-    try {
-      if (actor !== undefined && connection.document !== null) {
-        await this.documents.noteActor(planId, actor, connection.document);
-      }
+  /**
+   * Several writes on one open document, stored once at the end.
+   *
+   * For a caller whose second write depends on async work done after the
+   * first — placing the nodes a batch just added — so the document is not
+   * unloaded, read back from the database and stored a second time in between.
+   */
+  async session<T>(
+    planId: string,
+    actor: ChangeActor | undefined,
+    work: (write: <R>(mutate: (document: Document) => R) => Promise<R>) => Promise<T>,
+  ): Promise<T> {
+    const connection = await this.hocuspocus.openDirectConnection(planId);
+
+    const write = async <R>(mutate: (document: Document) => R): Promise<R> => {
+      let result: R | undefined;
+      let failure: unknown;
       await connection.transact((document) => {
         try {
           result = mutate(document);
@@ -163,10 +175,20 @@ export class CollabService implements OnModuleDestroy {
         }
       });
       if (failure !== undefined) throw failure;
+      return result as R;
+    };
+
+    try {
+      if (actor !== undefined && connection.document !== null) {
+        await this.documents.noteActor(planId, actor, connection.document);
+      }
+      const result = await work(write);
+      // Stored here so a failure reaches the caller; the store Hocuspocus runs
+      // on disconnect then finds nothing new and writes nothing.
       if (connection.document !== null) {
         await this.documents.persist(planId, connection.document);
       }
-      return result as T;
+      return result;
     } finally {
       await connection.disconnect();
     }

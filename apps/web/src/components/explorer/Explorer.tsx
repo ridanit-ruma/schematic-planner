@@ -1,6 +1,6 @@
 import {
   Clock,
-  FilePlus,
+  FileText,
   FolderPlus,
   PanelLeftClose,
   PanelLeftOpen,
@@ -8,6 +8,7 @@ import {
   SquarePlus,
   Trash2,
   Users,
+  Workflow,
 } from 'lucide-react';
 import {
   useCallback,
@@ -285,7 +286,13 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
     void act(async () => {
       switch (request.kind) {
         case 'plan': {
-          const made = await plans.create(request.projectId, name, '', request.folderId);
+          const made = await plans.create(
+            request.projectId,
+            name,
+            '',
+            request.folderId,
+            request.type,
+          );
           void navigate(`/plan/${made.id}`);
           layout.settle();
           return;
@@ -465,8 +472,21 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
                       startNaming({ kind: 'plan', projectId: here.id, folderId: null })
                     }
                   >
-                    <FilePlus className="size-3.5 text-ink-faint" />
+                    <Workflow className="size-3.5 text-ink-faint" />
                     {t.explorer.newPlanIn(here.name)}
+                  </ContextAction>
+                  <ContextAction
+                    onSelect={() =>
+                      startNaming({
+                        kind: 'plan',
+                        projectId: here.id,
+                        folderId: null,
+                        type: 'document',
+                      })
+                    }
+                  >
+                    <FileText className="size-3.5 text-ink-faint" />
+                    {t.explorer.newDocumentIn(here.name)}
                   </ContextAction>
                   <ContextAction
                     onSelect={() =>
@@ -543,10 +563,19 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
           <div className="flex shrink-0 items-center gap-0.5 border-t border-rule px-2 py-1">
             <IconButton
               label={here === null ? t.explorer.newPlan : t.explorer.newPlanIn(here.name)}
-              icon={FilePlus}
+              icon={Workflow}
               disabled={here === null}
               onClick={() =>
                 here !== null && startNaming({ kind: 'plan', projectId: here.id, folderId: null })
+              }
+            />
+            <IconButton
+              label={here === null ? t.explorer.newDocument : t.explorer.newDocumentIn(here.name)}
+              icon={FileText}
+              disabled={here === null}
+              onClick={() =>
+                here !== null &&
+                startNaming({ kind: 'plan', projectId: here.id, folderId: null, type: 'document' })
               }
             />
             <IconButton

@@ -25,6 +25,10 @@ export const canvas = {
       showResolved: (count: number) =>
         count === 1 ? 'Show 1 resolved note' : `Show ${count} resolved notes`,
     },
+    lock: {
+      lock: 'Lock the canvas: move and zoom the view only',
+      unlock: 'Unlock the canvas to edit',
+    },
     grid: {
       snap: 'Snap to the grid',
       stopSnapping: 'Stop snapping to the grid',

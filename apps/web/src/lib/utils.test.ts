@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatWhen } from './utils';
+import { formatBytes, formatWhen } from './utils';
 
 describe('formatWhen', () => {
   it('gives the time for something from today', () => {
@@ -22,5 +22,14 @@ describe('formatWhen', () => {
     const older = new Date();
     older.setFullYear(older.getFullYear() - 2);
     expect(formatWhen(older)).toMatch(String(new Date().getFullYear() - 2));
+  });
+});
+
+describe('formatBytes', () => {
+  it('says a size the way people read one', () => {
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(524_288_000)).toBe('500 MB');
+    expect(formatBytes(3 * 1024 ** 3)).toBe('3.0 GB');
   });
 });

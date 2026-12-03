@@ -11,6 +11,7 @@ import {
 } from '@schematic/schema';
 
 import { copyNodeBody, readNodeBody, setNodeBody } from './body.js';
+import { readDocumentText, setDocumentText } from './document.js';
 import {
   COMMENTS_KEY,
   EDGES_KEY,
@@ -126,11 +127,13 @@ function readComment(comment: YComment): unknown {
 export function readPlanDoc(doc: Y.Doc, options: { updatedAt?: string } = {}): SanitizeResult {
   const meta = metaMap(doc);
   const id = meta.get('id');
+  const document = meta.get('type') === 'document';
 
   return sanitizePlanDoc({
     id: typeof id === 'string' && id !== '' ? id : 'unknown',
     title: meta.get('title'),
     description: meta.get('description'),
+    ...(document && { type: 'document', document: readDocumentText(doc) }),
     ...(options.updatedAt !== undefined && { updatedAt: options.updatedAt }),
     nodes: [...nodesMap(doc).values()].map(readNode),
     edges: [...edgesMap(doc).values()].map(readEdge),
@@ -186,6 +189,10 @@ export function initializePlan(doc: Y.Doc, plan: PlanDoc, origin: unknown = ORIG
       meta.set('version', plan.version);
       meta.set('title', plan.title);
       meta.set('description', plan.description);
+      if (plan.type === 'document') {
+        meta.set('type', 'document');
+        setDocumentText(doc, plan.document ?? '');
+      }
 
       const nodes = nodesMap(doc);
       const edges = edgesMap(doc);
@@ -298,6 +305,10 @@ export function applyOps(doc: Y.Doc, ops: readonly PlanOp[], origin: unknown = O
           case 'set_plan': {
             if (op.title !== undefined) meta.set('title', op.title);
             if (op.description !== undefined) meta.set('description', op.description);
+            break;
+          }
+          case 'set_document': {
+            setDocumentText(doc, op.markdown);
             break;
           }
         }

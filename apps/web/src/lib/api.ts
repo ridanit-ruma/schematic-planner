@@ -1,4 +1,4 @@
-import type { PlanDoc, PlanOp } from '@schematic/schema';
+import type { PlanDoc, PlanOp, PlanType } from '@schematic/schema';
 
 import { t } from '@/i18n';
 
@@ -68,11 +68,20 @@ export interface SessionSummary {
   current: boolean;
 }
 
+/** A diagram node somebody can link to from a document. */
+export interface NodeTarget {
+  planId: string;
+  planTitle: string;
+  slug: string;
+  title: string;
+}
+
 export interface PlanSummary {
   id: string;
   title: string;
   description: string;
   nodeCount: number;
+  type: PlanType;
   updatedAt: string;
   /** Which drawer of the project, or null for its top level. */
   folderId: string | null;
@@ -111,7 +120,13 @@ export interface WorkspaceNavigation {
     /** `parentId` is null for a folder at the project's own top level. */
     folders: { id: string; name: string; parentId: string | null }[];
     /** `folderId` is null for a plan at the project's own top level. */
-    plans: { id: string; title: string; updatedAt: string; folderId: string | null }[];
+    plans: {
+      id: string;
+      title: string;
+      type: 'DIAGRAM' | 'DOCUMENT';
+      updatedAt: string;
+      folderId: string | null;
+    }[];
   }[];
 }
 
@@ -187,6 +202,8 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly issues?: { path: string; message: string }[],
+    /** Which limit a refusal is about, when the server says (`file`, `quota`). */
+    readonly reason?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -360,11 +377,12 @@ async function toError(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => ({}))) as {
     message?: string | string[];
     issues?: { path: string; message: string }[];
+    reason?: string;
   };
   const message = Array.isArray(body.message)
     ? body.message.join(', ')
     : (body.message ?? response.statusText);
-  return new ApiError(response.status, message, body.issues);
+  return new ApiError(response.status, message, body.issues, body.reason);
 }
 
 async function send(path: string, init: RequestInit, retry: boolean): Promise<Response> {
@@ -576,10 +594,19 @@ export interface PlanProvenance {
 export const plans = {
   list: (projectId: string) => api<PlanSummary[]>(`/projects/${projectId}/plans`),
   recent: () => api<RecentPlan[]>('/recent'),
-  create: (projectId: string, title: string, description = '', folderId: string | null = null) =>
+  /** Diagram nodes in a project whose title or identifier holds `query`, for a document to link to. */
+  findNodes: (projectId: string, query: string) =>
+    api<NodeTarget[]>(`/projects/${projectId}/nodes?q=${encodeURIComponent(query)}`),
+  create: (
+    projectId: string,
+    title: string,
+    description = '',
+    folderId: string | null = null,
+    type: PlanType = 'diagram',
+  ) =>
     api<PlanDoc>(`/projects/${projectId}/plans`, {
       method: 'POST',
-      ...json({ title, description, folderId }),
+      ...json({ title, description, folderId, type }),
     }),
   read: (planId: string) => api<PlanDoc>(`/plans/${planId}`),
   update: (planId: string, body: { title?: string; description?: string }) =>
@@ -650,6 +677,9 @@ export interface AccountSummary {
   keys: number;
   sessions: number;
   lastChangeAt: string | null;
+  storageUsed: number;
+  storageLimit: number;
+  storageLimitSet: boolean;
 }
 
 export interface Usage {
@@ -695,8 +725,10 @@ export const admin = {
     api<{ ok: true }>(`/admin/invites/${id}/withdraw`, { method: 'POST', ...json({}) }),
   deleteInvite: (id: string) => api<{ ok: true }>(`/admin/invites/${id}`, { method: 'DELETE' }),
   accounts: () => api<AccountSummary[]>('/admin/accounts'),
-  updateAccount: (id: string, input: { instanceRole?: InstanceRole; suspended?: boolean }) =>
-    api<{ ok: true }>(`/admin/accounts/${id}`, { method: 'PATCH', ...json(input) }),
+  updateAccount: (
+    id: string,
+    input: { instanceRole?: InstanceRole; suspended?: boolean; storageLimitBytes?: number | null },
+  ) => api<{ ok: true }>(`/admin/accounts/${id}`, { method: 'PATCH', ...json(input) }),
 };
 
 /**
@@ -726,3 +758,34 @@ export async function downloadExport(planId: string, filename: string): Promise<
 export function isMissing(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
+
+/** A file stored in a plan, as the server describes it. */
+export interface AttachmentView {
+  token: string;
+  /** Site-relative, public: `/api/files/<token>/<name>`. */
+  url: string;
+  name: string;
+  mime: string;
+  size: number;
+  /** Shown inline rather than downloaded. */
+  image: boolean;
+}
+
+export interface StorageFile extends AttachmentView {
+  planId: string;
+  planTitle: string;
+  planTrashed: boolean;
+  createdAt: string;
+}
+
+export const storage = {
+  get: () => api<{ used: number; limit: number; files: StorageFile[] }>('/me/storage'),
+  remove: (token: string) => api<{ ok: true }>(`/attachments/${token}`, { method: 'DELETE' }),
+  upload: (planId: string, file: File) =>
+    api<AttachmentView>(`/plans/${planId}/attachments?name=${encodeURIComponent(file.name)}`, {
+      method: 'POST',
+      // Never JSON, whatever the file is: the server reads the body as bytes.
+      headers: { 'content-type': 'application/octet-stream' },
+      body: file,
+    }),
+};

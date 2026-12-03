@@ -2,7 +2,6 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
-  FilePlus,
   FileText,
   FolderClosed,
   FolderInput,
@@ -13,6 +12,7 @@ import {
   Pencil,
   Settings,
   Trash2,
+  Workflow,
 } from 'lucide-react';
 import {
   createContext,
@@ -24,6 +24,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import type { PlanType } from '@schematic/schema';
 
 import {
   ContextAction,
@@ -49,7 +50,7 @@ import {
 
 /** A name being typed into the tree: for something new, or for a rename. */
 export type Naming =
-  | { kind: 'plan'; projectId: string; folderId: string | null }
+  | { kind: 'plan'; projectId: string; folderId: string | null; type?: PlanType }
   | { kind: 'folder'; projectId: string; parentId: string | null }
   | { kind: 'project' }
   | { kind: 'rename'; target: 'plan' | 'folder' | 'project'; id: string; was: string };
@@ -308,11 +309,12 @@ function PlanNode({ project, plan, depth }: { project: NavProject; plan: NavPlan
         id={plan.id}
         depth={depth}
         label={label}
-        icon={
-          <FileText
-            className={cn('size-3.5 shrink-0', current ? 'text-accent' : 'text-ink-faint')}
-          />
-        }
+        icon={(() => {
+          const Icon = plan.type === 'DOCUMENT' ? FileText : Workflow;
+          return (
+            <Icon className={cn('size-3.5 shrink-0', current ? 'text-accent' : 'text-ink-faint')} />
+          );
+        })()}
         current={current}
         renaming={isRenaming(tree.naming, 'plan', plan.id)}
         onActivate={() => tree.actions.openPlan(plan.id, project.id)}
@@ -402,7 +404,11 @@ function Children({
           depth={depth}
           icon={
             newHere === 'plan' ? (
-              <FileText className="size-3.5 shrink-0 text-ink-faint" />
+              naming?.kind === 'plan' && naming.type === 'document' ? (
+                <FileText className="size-3.5 shrink-0 text-ink-faint" />
+              ) : (
+                <Workflow className="size-3.5 shrink-0 text-ink-faint" />
+              )
             ) : (
               <FolderClosed className="size-3.5 shrink-0 text-ink-faint" />
             )
@@ -558,7 +564,7 @@ function Row({
             <>
               <IconButton
                 label={t.explorer.newPlanIn(label)}
-                icon={FilePlus}
+                icon={Workflow}
                 className="size-6"
                 onClick={() =>
                   tree.onStartNaming({
@@ -602,8 +608,14 @@ function CreateItems({ projectId, folderId }: DropTarget) {
   return (
     <>
       <ContextAction onSelect={() => tree.onStartNaming({ kind: 'plan', projectId, folderId })}>
-        <FilePlus className="size-3.5 text-ink-faint" />
+        <Workflow className="size-3.5 text-ink-faint" />
         {t.explorer.newPlan}
+      </ContextAction>
+      <ContextAction
+        onSelect={() => tree.onStartNaming({ kind: 'plan', projectId, folderId, type: 'document' })}
+      >
+        <FileText className="size-3.5 text-ink-faint" />
+        {t.explorer.newDocument}
       </ContextAction>
       <ContextAction
         onSelect={() => tree.onStartNaming({ kind: 'folder', projectId, parentId: folderId })}

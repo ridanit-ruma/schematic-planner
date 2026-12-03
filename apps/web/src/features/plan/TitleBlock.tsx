@@ -84,7 +84,8 @@ export function TitleBlock({
   onView?: (view: PlanView) => void;
   /** Nodes are added on the canvas; without this the button is not offered. */
   onAddNode?: () => void;
-  onArrange: () => void;
+  /** Absent while the canvas is locked: arranging moves every node. */
+  onArrange?: () => void;
   onExport: () => void;
   onShare: () => void;
   historyOpen: boolean;
@@ -173,10 +174,12 @@ export function TitleBlock({
       >
         {readOnly ? null : (
           <>
-            <DropdownAction onSelect={onArrange}>
-              <Wand2 className="size-3.5 text-ink-faint" />
-              {t.plan.titleBlock.arrange}
-            </DropdownAction>
+            {onArrange === undefined ? null : (
+              <DropdownAction onSelect={onArrange}>
+                <Wand2 className="size-3.5 text-ink-faint" />
+                {t.plan.titleBlock.arrange}
+              </DropdownAction>
+            )}
             <DropdownAction onSelect={onShare}>
               <Link2 className="size-3.5 text-ink-faint" />
               {t.plan.titleBlock.share}
