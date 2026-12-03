@@ -34,6 +34,8 @@ import {
   Copy,
   Group,
   Grid2x2,
+  Lock,
+  LockOpen,
   MessageSquarePlus,
   Plus,
   Redo2,
@@ -206,6 +208,7 @@ export function PlanCanvas({
   words,
   onError,
   onDropFiles,
+  onToggleLock,
 }: {
   connection: PlanConnection;
   readOnly: boolean;
@@ -231,6 +234,8 @@ export function PlanCanvas({
   onError?: (error: unknown) => void;
   /** Files dropped from outside the browser. Absent, the canvas does not take them. */
   onDropFiles?: (files: File[], target: FileDropTarget) => void;
+  /** Offers the lock switch; `readOnly` is then the lock. Absent where it cannot be unlocked. */
+  onToggleLock?: () => void;
 }) {
   const { store, doc } = connection.bound;
   const nodes = useStore(store, (state) => state.nodes);
@@ -1413,13 +1418,15 @@ export function PlanCanvas({
          * zooms only with Ctrl or ⌘ held or a pinch. Shift is a modifier for
          * clicking and boxing, not a mode of its own.
          */
-        panOnDrag={PAN_BUTTONS}
-        selectionOnDrag
+        // Read-only is for looking, as a map is: a drag of the mouse or a finger
+        // moves the view and the wheel zooms, since there is nothing to box.
+        panOnDrag={readOnly ? true : PAN_BUTTONS}
+        selectionOnDrag={!readOnly}
         selectionMode={SelectionMode.Partial}
         selectionKeyCode={null}
         multiSelectionKeyCode={MULTI_SELECT_KEYS}
-        panOnScroll
-        zoomOnScroll={false}
+        panOnScroll={!readOnly}
+        zoomOnScroll={readOnly}
         zoomActivationKeyCode={ZOOM_KEYS}
         zoomOnPinch
         zoomOnDoubleClick={false}
@@ -1540,6 +1547,20 @@ export function PlanCanvas({
           >
             <Grid2x2 className={grid.on ? '!fill-none stroke-accent' : '!fill-none stroke-ink-muted'} />
           </ControlButton>
+          {onToggleLock === undefined ? null : (
+            <ControlButton
+              onClick={onToggleLock}
+              title={readOnly ? t.canvas.canvas.lock.unlock : t.canvas.canvas.lock.lock}
+              aria-label={readOnly ? t.canvas.canvas.lock.unlock : t.canvas.canvas.lock.lock}
+              aria-pressed={readOnly}
+            >
+              {readOnly ? (
+                <Lock className="!fill-none stroke-accent" />
+              ) : (
+                <LockOpen className="!fill-none stroke-ink-muted" />
+              )}
+            </ControlButton>
+          )}
         </Controls>
       </ReactFlow>
     </div>

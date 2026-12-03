@@ -25,6 +25,10 @@ export const canvas: Messages['canvas'] = {
       hideResolved: (count: number) => `解決済みのコメント${count}件を隠す`,
       showResolved: (count: number) => `解決済みのコメント${count}件を表示`,
     },
+    lock: {
+      lock: 'キャンバスをロック：表示の移動とズームのみ',
+      unlock: '編集するにはキャンバスのロックを解除',
+    },
     grid: {
       snap: 'グリッドにスナップ',
       stopSnapping: 'グリッドへのスナップを解除',

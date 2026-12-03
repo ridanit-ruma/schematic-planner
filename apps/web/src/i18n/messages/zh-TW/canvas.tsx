@@ -25,6 +25,10 @@ export const canvas: Messages['canvas'] = {
       hideResolved: (count: number) => `隱藏 ${count} 則已解決的留言`,
       showResolved: (count: number) => `顯示 ${count} 則已解決的留言`,
     },
+    lock: {
+      lock: '鎖定畫布：只移動和縮放檢視',
+      unlock: '解鎖畫布以編輯',
+    },
     grid: {
       snap: '對齊格線',
       stopSnapping: '停止對齊格線',

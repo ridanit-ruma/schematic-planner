@@ -80,8 +80,9 @@ export function usePlanUndo(doc: Y.Doc): Undo {
  * reaches for the one their hands know should not have to find out which half
  * of the world this was written in.
  */
-export function useUndoKeys({ undo, redo }: Undo): void {
+export function useUndoKeys({ undo, redo }: Undo, enabled = true): void {
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (event: KeyboardEvent): void => {
       if (!(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
@@ -93,7 +94,7 @@ export function useUndoKeys({ undo, redo }: Undo): void {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo, redo]);
+  }, [undo, redo, enabled]);
 }
 
 function isEditingText(target: EventTarget | null): boolean {

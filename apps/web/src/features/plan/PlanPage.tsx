@@ -25,6 +25,7 @@ import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { EdgeInspector } from './EdgeInspector';
 import { HistoryPanel } from './HistoryPanel';
 import { attachmentContent, attachmentMarkdown, fileTitle, uploadProblem } from './attachments';
+import { useCanvasLock } from './canvas-lock';
 import { Inspector } from './Inspector';
 import { PlanCanvas, type FileDropTarget, type PlanCanvasHandle } from './PlanCanvas';
 import { SourcesPanel } from './SourcesPanel';
@@ -95,7 +96,10 @@ function PlanWorkspace({
 
   const { setCenter, fitView } = useReactFlow();
   const undo = usePlanUndo(doc);
-  useUndoKeys(undo);
+  // Locked, the plan is looked at and not changed: not on the canvas, not in
+  // the inspector, not by an undo key.
+  const [locked, toggleLock] = useCanvasLock();
+  useUndoKeys(undo, !locked);
   // Adding a node happens on the canvas: it is made there and named on the card.
   const canvas = useRef<PlanCanvasHandle | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -324,8 +328,8 @@ function PlanWorkspace({
         readOnly={false}
         view={view}
         onView={reading.showView}
-        onAddNode={view === 'canvas' ? () => canvas.current?.addNode() : undefined}
-        onArrange={() => void arrange()}
+        onAddNode={view === 'canvas' && !locked ? () => canvas.current?.addNode() : undefined}
+        onArrange={locked ? undefined : () => void arrange()}
         onExport={() => void exportZip()}
         onShare={() => void share()}
         settingsHref={`/plan/${planId}/settings`}
@@ -386,7 +390,7 @@ function PlanWorkspace({
               nodes={planNodes}
               vocabulary={words.vocabulary}
               selected={selected}
-              readOnly={false}
+              readOnly={locked}
               onSelect={select}
               onApplyOps={apply}
             />
@@ -409,7 +413,8 @@ function PlanWorkspace({
             <div className="min-h-0 flex-1">
               <PlanCanvas
                 connection={connection}
-                readOnly={false}
+                readOnly={locked}
+                onToggleLock={toggleLock}
                 onApplyOps={apply}
                 undo={undo}
                 onAddComment={addComment}
@@ -426,7 +431,7 @@ function PlanWorkspace({
             doc={doc}
             node={selectedNode}
             slugs={nodes.map((node) => node.id)}
-            readOnly={false}
+            readOnly={locked}
             awareness={connection.awareness}
             onApplyOps={apply}
             onRenamed={select}
@@ -438,7 +443,7 @@ function PlanWorkspace({
         ) : selectedEdgeData !== null ? (
           <EdgeInspector
             edge={selectedEdgeData}
-            readOnly={false}
+            readOnly={locked}
             onApplyOps={apply}
             onStraighten={() => routeEdge(selectedEdgeData.id, [])}
             onClose={() => selectEdge(null)}

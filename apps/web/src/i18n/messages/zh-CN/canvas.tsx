@@ -25,6 +25,10 @@ export const canvas: Messages['canvas'] = {
       hideResolved: (count: number) => `隐藏 ${count} 条已解决的评论`,
       showResolved: (count: number) => `显示 ${count} 条已解决的评论`,
     },
+    lock: {
+      lock: '锁定画布：只移动和缩放视图',
+      unlock: '解锁画布以编辑',
+    },
     grid: {
       snap: '吸附到网格',
       stopSnapping: '停止吸附到网格',
