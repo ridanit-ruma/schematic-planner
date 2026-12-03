@@ -49,6 +49,12 @@ model User {
   invitedVia     SignupInvite?  @relation("SignupInviteUsed", fields: [invitedViaId], references: [id], onDelete: SetNull)
   invitedViaId   String?
 
+  /// How many bytes of attachments this account may hold. Null is the
+  /// instance's default (STORAGE_DEFAULT_LIMIT_BYTES); billing, when it exists,
+  /// sets this and nothing else.
+  storageLimitBytes BigInt?
+  attachments       Attachment[]
+
   @@index([invitedViaId])
 }
 
@@ -254,6 +260,7 @@ model Plan {
   share     PlanShare?
   changes   PlanChange[]
   versions  PlanVersion[]
+  attachments Attachment[]
 
   @@index([projectId])
   @@index([projectId, deletedAt])
@@ -379,4 +386,26 @@ model ApiKey {
 
   @@index([workspaceId])
   @@index([userId])
+}
+
+/// A file put into a plan: a picture in a body, a document dropped on the
+/// canvas. The bytes live under UPLOAD_DIR/attachments/<token>; the token is
+/// also the unguessable part of the public URL, so a share page, an export
+/// and an agent can all show it without a session.
+model Attachment {
+  id         String   @id @default(cuid())
+  token      String   @unique
+  planId     String
+  /// Whose storage it counts against.
+  uploaderId String
+  name       String
+  mime       String
+  size       Int
+  createdAt  DateTime @default(now())
+
+  plan     Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  uploader User @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([uploaderId])
 }
