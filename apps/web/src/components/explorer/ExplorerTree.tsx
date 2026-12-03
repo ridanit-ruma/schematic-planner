@@ -2,7 +2,6 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
-  FilePlus,
   FileText,
   FolderClosed,
   FolderInput,
@@ -10,10 +9,10 @@ import {
   FolderPlus,
   Link2,
   MoreHorizontal,
-  NotebookText,
   Pencil,
   Settings,
   Trash2,
+  Workflow,
 } from 'lucide-react';
 import {
   createContext,
@@ -311,7 +310,7 @@ function PlanNode({ project, plan, depth }: { project: NavProject; plan: NavPlan
         depth={depth}
         label={label}
         icon={(() => {
-          const Icon = plan.type === 'DOCUMENT' ? NotebookText : FileText;
+          const Icon = plan.type === 'DOCUMENT' ? FileText : Workflow;
           return (
             <Icon className={cn('size-3.5 shrink-0', current ? 'text-accent' : 'text-ink-faint')} />
           );
@@ -405,7 +404,11 @@ function Children({
           depth={depth}
           icon={
             newHere === 'plan' ? (
-              <FileText className="size-3.5 shrink-0 text-ink-faint" />
+              naming?.kind === 'plan' && naming.type === 'document' ? (
+                <FileText className="size-3.5 shrink-0 text-ink-faint" />
+              ) : (
+                <Workflow className="size-3.5 shrink-0 text-ink-faint" />
+              )
             ) : (
               <FolderClosed className="size-3.5 shrink-0 text-ink-faint" />
             )
@@ -561,7 +564,7 @@ function Row({
             <>
               <IconButton
                 label={t.explorer.newPlanIn(label)}
-                icon={FilePlus}
+                icon={Workflow}
                 className="size-6"
                 onClick={() =>
                   tree.onStartNaming({
@@ -605,13 +608,13 @@ function CreateItems({ projectId, folderId }: DropTarget) {
   return (
     <>
       <ContextAction onSelect={() => tree.onStartNaming({ kind: 'plan', projectId, folderId })}>
-        <FilePlus className="size-3.5 text-ink-faint" />
+        <Workflow className="size-3.5 text-ink-faint" />
         {t.explorer.newPlan}
       </ContextAction>
       <ContextAction
         onSelect={() => tree.onStartNaming({ kind: 'plan', projectId, folderId, type: 'document' })}
       >
-        <NotebookText className="size-3.5 text-ink-faint" />
+        <FileText className="size-3.5 text-ink-faint" />
         {t.explorer.newDocument}
       </ContextAction>
       <ContextAction
