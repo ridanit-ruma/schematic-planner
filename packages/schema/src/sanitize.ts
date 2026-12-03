@@ -1,4 +1,5 @@
 import {
+  DOCUMENT_MAX,
   PLAN_DOC_VERSION,
   planDocSchema,
   planCommentSchema,
@@ -20,6 +21,8 @@ export interface SanitizeInput {
   id: string;
   title?: unknown;
   description?: unknown;
+  type?: unknown;
+  document?: unknown;
   updatedAt?: string;
   nodes: readonly unknown[];
   edges: readonly unknown[];
@@ -116,6 +119,10 @@ export function sanitizePlanDoc(input: SanitizeInput): SanitizeResult {
     id: input.id,
     title: typeof input.title === 'string' && input.title.trim() !== '' ? input.title : 'Untitled plan',
     description: typeof input.description === 'string' ? input.description : '',
+    ...(input.type === 'document' && {
+      type: 'document' as const,
+      document: typeof input.document === 'string' ? input.document.slice(0, DOCUMENT_MAX) : '',
+    }),
     nodes: [...nodes.values()],
     edges: [...edges.values()],
     comments: [...comments.values()],
@@ -146,6 +153,8 @@ export function planDocFromSnapshot(
     id: fallback.id,
     title: typeof raw['title'] === 'string' ? raw['title'] : fallback.title,
     description: typeof raw['description'] === 'string' ? raw['description'] : fallback.description,
+    type: raw['type'],
+    document: raw['document'],
     updatedAt: fallback.updatedAt,
     nodes: list(raw['nodes']),
     edges: list(raw['edges']),

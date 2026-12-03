@@ -283,10 +283,24 @@ export const planCommentPatchSchema = z.object({
 });
 export type PlanCommentPatch = z.infer<typeof planCommentPatchSchema>;
 
+/**
+ * What a plan is. A diagram is nodes and the lines between them; a document is
+ * one long piece of Markdown. Absent means a diagram, which is every plan drawn
+ * before documents existed.
+ */
+export const planTypes = ['diagram', 'document'] as const;
+export type PlanType = (typeof planTypes)[number];
+
+/** A document's text. Generous, but bounded, as everything stored is. */
+export const DOCUMENT_MAX = 1_000_000;
+
 const planBodySchema = z.object({
   version: z.literal(PLAN_DOC_VERSION).default(PLAN_DOC_VERSION),
   title: z.string().min(1).max(200),
   description: z.string().max(2000).default(''),
+  type: z.enum(planTypes).optional(),
+  /** A document plan's Markdown. Only ever present on a document. */
+  document: z.string().max(DOCUMENT_MAX).optional(),
   nodes: z.array(planNodeSchema).max(5000).default([]),
   edges: z.array(planEdgeSchema).max(20_000).default([]),
   comments: z.array(planCommentSchema).max(2000).default([]),
@@ -399,6 +413,11 @@ export const planSpecSchema = planBodySchema
   .extend({ edges: z.array(planEdgeInputSchema).max(20_000).default([]) });
 export type PlanSpec = z.infer<typeof planSpecSchema>;
 export type PlanSpecInput = z.input<typeof planSpecSchema>;
+
+/** Whether a plan is a document rather than a diagram. */
+export function isDocumentPlan(doc: Pick<PlanDoc, 'type'>): boolean {
+  return doc.type === 'document';
+}
 
 export function emptyPlanDoc(id: string, title: string): PlanDoc {
   return {

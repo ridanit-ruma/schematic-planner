@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VOCABULARY,
+  emptyPlanDoc,
   planDocSchema,
   validatePlan,
   type Vocabulary,
@@ -693,5 +694,13 @@ describe('renderValidation', () => {
       'warning "lone" (lone) is connected to nothing.',
       'warning "lone" (lone) has kind "epic", which the project does not define.',
     ]);
+  });
+});
+
+describe('what a document reports after apply_ops', () => {
+  it('says how long the text is, not how many nodes it has', () => {
+    const doc = { ...emptyPlanDoc('d1', 'Notes'), type: 'document' as const, document: 'Hello.' };
+    const reply = renderApplied(doc, [{ op: 'set_document', markdown: 'Hello.' }], 'r1');
+    expect(reply).toBe('Applied 1 operation(s).\nThe document is 6 characters. Revision: r1');
   });
 });

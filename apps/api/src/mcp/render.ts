@@ -99,11 +99,7 @@ export function renderPlan(
  * context as reading the plan, which on a plan of a hundred nodes was most of
  * what an agent spent. get_plan is there for the whole picture.
  */
-export function renderApplied(
-  doc: PlanDoc,
-  ops: readonly PlanOpInput[],
-  revision: string,
-): string {
+export function renderApplied(doc: PlanDoc, ops: readonly PlanOpInput[], revision: string): string {
   const touched = new Set<string>();
   const edges: string[] = [];
   const removed: string[] = [];
@@ -124,7 +120,9 @@ export function renderApplied(
   const bySlug = new Map(doc.nodes.map((node) => [node.slug, node]));
   const nodes = [...touched].map((slug) => {
     const node = bySlug.get(slug);
-    return node === undefined ? `${slug} (not in the plan)` : `${slug} "${node.title}" (${node.kind}/${node.status})`;
+    return node === undefined
+      ? `${slug} (not in the plan)`
+      : `${slug} "${node.title}" (${node.kind}/${node.status})`;
   });
   const flows = doc.edges.filter((edge) => edge.kind !== 'contains').length;
 
@@ -134,7 +132,9 @@ export function renderApplied(
     ...(edges.length > 0 ? [`Edges: ${edges.join(', ')}`] : []),
     ...(renamed.length > 0 ? [`Renamed: ${renamed.join(', ')}`] : []),
     ...(removed.length > 0 ? [`Removed: ${removed.join(', ')}`] : []),
-    `The plan has ${doc.nodes.length} nodes and ${flows} lines. Revision: ${revision}`,
+    doc.type === 'document'
+      ? `The document is ${(doc.document ?? '').length} characters. Revision: ${revision}`
+      : `The plan has ${doc.nodes.length} nodes and ${flows} lines. Revision: ${revision}`,
   ].join('\n');
 }
 
@@ -361,7 +361,13 @@ export function renderTrace(result: TraceResult): string {
   if (detail.length > 0) {
     lines.push('', '---', '');
     for (const node of detail) {
-      lines.push(`## ${node.title} (${node.slug})`, `status: ${node.status}`, '', node.body.trim(), '');
+      lines.push(
+        `## ${node.title} (${node.slug})`,
+        `status: ${node.status}`,
+        '',
+        node.body.trim(),
+        '',
+      );
     }
   }
 
@@ -376,6 +382,7 @@ export interface ListedPlan {
   readonly id: string;
   readonly title: string;
   readonly nodeCount: number;
+  readonly type?: 'diagram' | 'document';
   readonly folderId: string | null;
 }
 
@@ -406,7 +413,8 @@ export function renderPlanList(
     lines.push(`${entry.workspace} / ${entry.project}`);
 
     const write = (plan: ListedPlan, indent: string): void => {
-      lines.push(`${indent}${plan.title} — ${plan.nodeCount} nodes — ${url(plan.id)}`);
+      const size = plan.type === 'document' ? 'document' : `${plan.nodeCount} nodes`;
+      lines.push(`${indent}${plan.title} — ${size} — ${url(plan.id)}`);
       lines.push(`${indent}  id ${plan.id}`);
     };
 
@@ -467,7 +475,8 @@ export function renderHistory(entries: readonly PlanChange[]): string {
       batch = entry.batchId;
       lines.push('', `${whom(entry)} — ${entry.at.toISOString()}`);
     }
-    const detail = entry.detail === null || entry.detail === '' ? '' : ` — ${oneLine(entry.detail)}`;
+    const detail =
+      entry.detail === null || entry.detail === '' ? '' : ` — ${oneLine(entry.detail)}`;
     lines.push(`  ${entry.kind} ${entry.subject} (${entry.label})${detail}`);
   }
 
@@ -537,7 +546,9 @@ export function renderFound(
       lines.push('', `${hit.planTitle} — ${hit.workspace} / ${where}`, `  ${url(hit.planId)}`);
     }
     lines.push(
-      `  ${hit.slug} [${hit.kind}/${hit.status}] ${hit.title}`,
+      hit.kind === 'document'
+        ? `  (document) ${hit.title}`
+        : `  ${hit.slug} [${hit.kind}/${hit.status}] ${hit.title}`,
       `      ${hit.where}: ${hit.line}`,
     );
   }

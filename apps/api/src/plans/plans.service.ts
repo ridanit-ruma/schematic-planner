@@ -9,12 +9,14 @@ import { layoutPlan } from '@schematic/layout';
 import {
   applyPlanOps,
   emptyPlanDoc,
+  isDocumentPlan,
   normalizeEdge,
   planDocFromSnapshot,
   planEdgeInputSchema,
   restoreOps,
   type PlanDoc,
   type PlanOp,
+  type PlanType,
   type PlanSpec,
 } from '@schematic/schema';
 import {
@@ -53,6 +55,7 @@ export interface PlanSummary {
   title: string;
   description: string;
   nodeCount: number;
+  type: PlanType;
   updatedAt: Date;
   /** Which drawer of the project, or null for its top level. */
   folderId: string | null;
@@ -156,18 +159,22 @@ export class PlansService {
       },
     });
 
-    return plans.map((plan) => ({
-      id: plan.id,
-      title: plan.title,
-      description: plan.description,
-      nodeCount: planDocFromSnapshot(plan.snapshot, {
+    return plans.map((plan) => {
+      const doc = planDocFromSnapshot(plan.snapshot, {
         id: plan.id,
         title: plan.title,
         description: plan.description,
-      }).nodes.length,
-      updatedAt: plan.updatedAt,
-      folderId: plan.folderId,
-    }));
+      });
+      return {
+        id: plan.id,
+        title: plan.title,
+        description: plan.description,
+        nodeCount: doc.nodes.length,
+        type: doc.type ?? 'diagram',
+        updatedAt: plan.updatedAt,
+        folderId: plan.folderId,
+      };
+    });
   }
 
   /**
@@ -253,7 +260,9 @@ export class PlansService {
   async agentNames(
     rows: readonly ({ apiKeyId: string | null } | undefined)[],
   ): Promise<Map<string, string>> {
-    const ids = [...new Set(rows.map((row) => row?.apiKeyId).filter((id) => id !== null && id !== undefined))];
+    const ids = [
+      ...new Set(rows.map((row) => row?.apiKeyId).filter((id) => id !== null && id !== undefined)),
+    ];
     if (ids.length === 0) return new Map();
 
     const keys = await this.prisma.apiKey.findMany({
@@ -326,6 +335,12 @@ export class PlansService {
     actor: ChangeActor = { userId },
   ): Promise<PlanDoc> {
     await this.access.requireProject(userId, projectId, 'EDITOR');
+    if (input.type === 'document' && input.spec !== undefined) {
+      throw new BadRequestException('A document has no nodes or lines to start with; give it text');
+    }
+    if (input.type !== 'document' && input.document !== undefined) {
+      throw new BadRequestException('Only a document has text of its own');
+    }
     if (input.folderId != null) {
       const drawer = await this.access.requireFolder(userId, input.folderId, 'EDITOR');
       if (drawer.projectId !== projectId) throw new NotFoundException('Folder not found');
@@ -539,9 +554,7 @@ export class PlansService {
     const crossesWorkspace = from.workspaceId !== to.workspaceId;
     await this.prisma.$transaction([
       this.prisma.plan.update({ where: { id: planId }, data: { projectId, folderId } }),
-      ...(crossesWorkspace
-        ? [this.prisma.planShare.deleteMany({ where: { planId } })]
-        : []),
+      ...(crossesWorkspace ? [this.prisma.planShare.deleteMany({ where: { planId } })] : []),
     ]);
     return { ok: true };
   }
@@ -615,7 +628,8 @@ export class PlansService {
           // two are one act, and a batch that loses writes nothing at all.
           if (expectedRevision !== undefined) {
             const current = planRevision(document);
-            if (current !== expectedRevision) throw new StaleRevisionError(expectedRevision, current);
+            if (current !== expectedRevision)
+              throw new StaleRevisionError(expectedRevision, current);
           }
           if (actor.apiKeyId != null) before = readPlanDoc(document).doc;
           applyOpsToDoc(document, ops, ORIGIN_AGENT);
@@ -679,7 +693,9 @@ export class PlansService {
     await this.access.requirePlan(userId, planId, 'EDITOR');
 
     const doc = await this.current(planId);
-    if (actor.apiKeyId != null) await recordVersion(this.prisma, planId, doc, 'before-agent', actor);
+    if (isDocumentPlan(doc)) throw new BadRequestException('A document has nothing to arrange');
+    if (actor.apiKeyId != null)
+      await recordVersion(this.prisma, planId, doc, 'before-agent', actor);
     const { positions, sizes, labels } = await layoutPlan(doc, {
       direction: input.direction,
       scope: input.scope,
@@ -789,10 +805,10 @@ export class PlansService {
     // Repaired rather than replaced when it does not parse: one bad node used
     // to make the whole plan read as empty.
     const doc = planDocFromSnapshot(plan.snapshot, {
-        id: plan.id,
-        title: plan.title,
-        description: plan.description,
-      });
+      id: plan.id,
+      title: plan.title,
+      description: plan.description,
+    });
     return { ...doc, id: plan.id, updatedAt: plan.updatedAt.toISOString() };
   }
 
@@ -802,6 +818,7 @@ export class PlansService {
       ...emptyPlanDoc(planId, input.title),
       description: input.description,
       updatedAt: new Date().toISOString(),
+      ...(input.type === 'document' && { type: 'document', document: input.document ?? '' }),
     };
     if (input.spec === undefined) return base;
 

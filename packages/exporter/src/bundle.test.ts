@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VOCABULARY, planDocSchema } from '@schematic/schema';
+import { DEFAULT_VOCABULARY, emptyPlanDoc, planDocSchema } from '@schematic/schema';
 
 import { exportPlan } from './bundle.js';
 import { READY_LISTED, d2String, planDiagram, planSummary } from './fences.js';
@@ -162,5 +162,18 @@ describe('plan.md', () => {
       })),
     });
     expect(planSummary(doc, DEFAULT_VOCABULARY)).toContain('- …and 3 more, left out here.');
+  });
+});
+
+describe('exporting a document', () => {
+  it('is one Markdown file named for the title, and the plan as JSON', () => {
+    const doc = {
+      ...emptyPlanDoc('d1', 'Launch notes'),
+      type: 'document' as const,
+      document: '## Steps\n\n- [ ] Ship',
+    };
+    const { files } = exportPlan(doc);
+    expect(files.map((file) => file.path)).toEqual(['Launch notes.md', 'plan.json']);
+    expect(files[0]?.content).toBe('# Launch notes\n\n## Steps\n\n- [ ] Ship\n');
   });
 });

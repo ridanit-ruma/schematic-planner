@@ -5,6 +5,7 @@ import {
   findNode,
   planOpsSchema,
   tracePlan,
+  isDocumentPlan,
   validatePlan,
   type PlanDoc,
   type PlanOp,
@@ -224,6 +225,7 @@ export class McpFactory {
                 id: plan.id,
                 title: plan.title,
                 nodeCount: plan.nodeCount,
+                type: plan.type,
                 folderId: plan.folderId,
               })),
             });
@@ -334,6 +336,12 @@ export class McpFactory {
             this.plans.provenance(identity.userId, planId),
             this.vocabulary.ofPlan(planId),
           ]);
+          if (isDocumentPlan(doc)) {
+            return text(
+              `# ${doc.title}\n(a document: change it with apply_ops and set_document)\n\n` +
+                `${doc.document ?? ''}\n\n${renderProvenance(provenance)}Revision: ${revision}`,
+            );
+          }
           return text(
             `${renderPlan(doc, view, vocabulary)}\n\n${renderVocabulary(vocabulary)}\n\n` +
               `${renderProvenance(provenance)}Revision: ${revision}`,
@@ -395,12 +403,24 @@ export class McpFactory {
                   planTitle: doc.title,
                   workspace: target.slug,
                   project: project.slug,
-                  folder: summary.folderId === null
-                    ? null
-                    : (drawerName.get(summary.folderId) ?? null),
+                  folder:
+                    summary.folderId === null ? null : (drawerName.get(summary.folderId) ?? null),
                 };
 
-                for (const node of doc.nodes) {
+                // A document is searched as one thing: its title and its text.
+                const things = isDocumentPlan(doc)
+                  ? [
+                      {
+                        slug: 'document',
+                        kind: 'document',
+                        status: '',
+                        title: doc.title,
+                        tags: [],
+                        body: doc.document ?? '',
+                      },
+                    ]
+                  : doc.nodes;
+                for (const node of things) {
                   if (found.length >= limit) break;
                   const hit = whereItMatches(node, needles);
                   if (hit === null) continue;
@@ -566,7 +586,16 @@ export class McpFactory {
           'draw that.',
         inputSchema: createPlanShape,
       },
-      async ({ title, description, workspace, projectSlug, folder, sourceSpecIds }) => {
+      async ({
+        title,
+        description,
+        type,
+        document,
+        workspace,
+        projectSlug,
+        folder,
+        sourceSpecIds,
+      }) => {
         try {
           const { projectId } = await this.resolveProject(identity, workspace, projectSlug);
           const filed =
@@ -577,13 +606,20 @@ export class McpFactory {
           const doc = await this.plans.create(
             identity.userId,
             projectId,
-            { title, description, folderId: filed },
+            { title, description, folderId: filed, type, document },
             { userId: identity.userId, apiKeyId: identity.keyId },
           );
           // After the plan exists, because a source is validated against the
           // project the plan is in and a plan that does not exist is in none.
           if (sourceSpecIds !== undefined && sourceSpecIds.length > 0) {
             await this.plans.setSources(identity.userId, doc.id, sourceSpecIds);
+          }
+          if (type === 'document') {
+            return text(
+              `Created document ${doc.id}.\n` +
+                `Open it at ${this.planUrl(doc.id)}\n` +
+                `Rewrite it with apply_ops and one set_document op holding the whole text.`,
+            );
           }
           const vocabulary = await this.vocabulary.ofProject(projectId);
           return text(
@@ -859,7 +895,9 @@ export class McpFactory {
             { userId: identity.userId, apiKeyId: identity.keyId },
             expectedRevision,
           );
-          return text(`${doubledFlows(doc, checked.ops)}${renderApplied(doc, checked.ops, revision)}`);
+          return text(
+            `${doubledFlows(doc, checked.ops)}${renderApplied(doc, checked.ops, revision)}`,
+          );
         } catch (error) {
           return failure(reason(error));
         }
