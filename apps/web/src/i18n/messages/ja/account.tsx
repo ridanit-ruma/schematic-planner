@@ -3,10 +3,27 @@ import type { ReactNode } from 'react';
 import type { Messages } from '../en';
 
 export const account: Messages['account'] = {
+  storage: {
+    documentTitle: 'ストレージ',
+    intro:
+      'プランに入れた画像やファイルは、どのワークスペースのプランでもここに計上されます。プランを完全に削除すると、そのファイルも解放されます。',
+    used: (used: string, limit: string) => `${limit} 中 ${used} 使用`,
+    nearlyFull: 'ほぼいっぱいです。上限を超えるアップロードは拒否されます。',
+    empty: {
+      title: 'まだ何も保存されていません',
+      body: '画像やファイルをプランやノードにドロップすると、ここに保管されます。',
+    },
+    columns: { file: 'ファイル', plan: 'プラン', size: 'サイズ', added: '追加日', actions: '操作' },
+    inTrash: (title: string) => `${title}（ゴミ箱）`,
+    remove: '削除',
+    removeNote:
+      'ファイルを削除するとすぐに容量が空きます。プランでそのファイルを表示していた場所には、壊れた画像やリンクが残ります。',
+  },
   layout: {
     title: 'アカウント',
     tabAccount: 'アカウント',
     tabKeys: 'MCP キー',
+    tabStorage: 'ストレージ',
   },
   documentTitle: 'アカウント',
   client: {

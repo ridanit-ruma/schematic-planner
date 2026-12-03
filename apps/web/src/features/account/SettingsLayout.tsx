@@ -4,8 +4,8 @@ import { useT } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 /**
- * Your account and the keys your agents hold. Both belong to you rather than to
- * a workspace, so they are one screen with two tabs and not two rows in a rail
+ * Your account, the keys your agents hold and the files you have stored. Both belong to you rather than to
+ * a workspace, so they are one screen with tabs and not rows in a rail
  * that changes with the workspace you happen to have open.
  */
 export function SettingsLayout() {
@@ -19,6 +19,7 @@ export function SettingsLayout() {
           {t.account.layout.tabAccount}
         </Tab>
         <Tab to="/settings/agents">{t.account.layout.tabKeys}</Tab>
+        <Tab to="/settings/storage">{t.account.layout.tabStorage}</Tab>
       </div>
 
       <div className="mt-6 space-y-6">

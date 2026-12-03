@@ -3,10 +3,25 @@ import type { ReactNode } from 'react';
 import type { Messages } from '../en';
 
 export const account: Messages['account'] = {
+  storage: {
+    documentTitle: '存储空间',
+    intro: '放入计划中的图片和文件都计入这里，无论计划在哪个工作区。彻底删除计划会释放它的文件。',
+    used: (used: string, limit: string) => `已用 ${used}，共 ${limit}`,
+    nearlyFull: '快满了。超出上限的上传会被拒绝。',
+    empty: {
+      title: '还没有存储任何文件',
+      body: '把图片或文件拖到计划或节点上，就会保存在这里。',
+    },
+    columns: { file: '文件', plan: '计划', size: '大小', added: '添加时间', actions: '操作' },
+    inTrash: (title: string) => `${title}（在回收站中）`,
+    remove: '删除',
+    removeNote: '删除文件会立即释放空间。计划中原本显示它的位置会留下失效的图片或链接。',
+  },
   layout: {
     title: '账号',
     tabAccount: '账号',
     tabKeys: 'MCP 密钥',
+    tabStorage: '存储空间',
   },
   documentTitle: '账号',
   client: {

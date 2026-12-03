@@ -6,6 +6,7 @@ export const shell: Messages['shell'] = {
     you: '나',
     settings: '계정 설정',
     agentKeys: '에이전트 키',
+    storage: '저장 공간',
     instance: '인스턴스',
     signOut: '로그아웃',
   },

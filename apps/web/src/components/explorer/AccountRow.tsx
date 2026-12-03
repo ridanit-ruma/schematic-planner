@@ -1,4 +1,12 @@
-import { ChevronsUpDown, Gauge, KeyRound, Languages, LogOut, UserRound } from 'lucide-react';
+import {
+  ChevronsUpDown,
+  Gauge,
+  HardDrive,
+  KeyRound,
+  Languages,
+  LogOut,
+  UserRound,
+} from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { Avatar } from '@/components/ui/avatar';
@@ -63,6 +71,10 @@ export function AccountRow({ onFollow }: { onFollow: () => void }) {
         <DropdownAction onSelect={() => go('/settings/agents')}>
           <KeyRound className="size-3.5 text-ink-faint" />
           {t.shell.account.agentKeys}
+        </DropdownAction>
+        <DropdownAction onSelect={() => go('/settings/storage')}>
+          <HardDrive className="size-3.5 text-ink-faint" />
+          {t.shell.account.storage}
         </DropdownAction>
         {/* Only whoever owns the instance has anywhere to go here, and only
             they are allowed through the door at the other end. */}

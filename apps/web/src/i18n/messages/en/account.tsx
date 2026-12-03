@@ -1,10 +1,27 @@
 import type { ReactNode } from 'react';
 
 export const account = {
+  storage: {
+    documentTitle: 'Storage',
+    intro:
+      'Pictures and files you put into plans count here, in whichever workspace the plan is. Deleting a plan for good frees its files.',
+    used: (used: string, limit: string) => `${used} of ${limit} used`,
+    nearlyFull: 'Nearly full. Uploads that would pass the limit are refused.',
+    empty: {
+      title: 'Nothing stored yet',
+      body: 'Drop a picture or a file onto a plan, or into a node, and it is kept here.',
+    },
+    columns: { file: 'File', plan: 'Plan', size: 'Size', added: 'Added', actions: 'Actions' },
+    inTrash: (title: string) => `${title} (in the trash)`,
+    remove: 'Delete',
+    removeNote:
+      'Deleting a file frees its space at once. Where a plan still shows it, a broken picture or link is left behind.',
+  },
   layout: {
     title: 'Account',
     tabAccount: 'Account',
     tabKeys: 'MCP keys',
+    tabStorage: 'Storage',
   },
   documentTitle: 'Account',
   client: {

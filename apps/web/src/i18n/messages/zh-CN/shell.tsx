@@ -6,6 +6,7 @@ export const shell: Messages['shell'] = {
     you: '你',
     settings: '账号设置',
     agentKeys: '智能体密钥',
+    storage: '存储空间',
     instance: '实例',
     signOut: '退出登录',
   },

@@ -17,6 +17,7 @@ import { PlanPage } from '@/features/plan/PlanPage';
 import { PlanSettingsPage } from '@/features/plan/PlanSettingsPage';
 import { SharedPlanPage } from '@/features/plan/SharedPlanPage';
 import { AgentsPage } from '@/features/settings/AgentsPage';
+import { StoragePage } from '@/features/settings/StoragePage';
 import { RecentPage } from '@/features/recent/RecentPage';
 import { InvitePage } from '@/features/workspaces/InvitePage';
 import { MembersPage } from '@/features/workspaces/MembersPage';
@@ -32,6 +33,7 @@ import { WorkspaceLayout, WorkspacesProvider } from '@/features/workspaces/works
  *   /login  /register
  *   /settings                            your account
  *   /settings/agents                     the keys your agents hold
+ *   /settings/storage                    the files you have uploaded, against your limit
  *   /admin  /admin/invitations  /admin/people
  *                                        the instance, for whoever owns it
  *   /workspace/:slug/project/:slug/settings
@@ -86,6 +88,7 @@ export function App() {
           <Route path="/settings" element={<SettingsLayout />}>
             <Route index element={<AccountSettingsPage />} />
             <Route path="agents" element={<AgentsPage />} />
+            <Route path="storage" element={<StoragePage />} />
           </Route>
           {/* Owner only, and the API says so too — a route that is merely not
               linked to is not a route that is closed. */}
