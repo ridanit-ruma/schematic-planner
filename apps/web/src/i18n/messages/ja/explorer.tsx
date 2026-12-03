@@ -15,6 +15,8 @@ export const explorer: Messages['explorer'] = {
   newFolder: '新しいフォルダ',
   newProject: '新しいプロジェクト',
   newPlanIn: (place: string) => `${place}に新しいプラン`,
+  newDocument: '新しいドキュメント',
+  newDocumentIn: (place: string) => `${place}に新しいドキュメント`,
   newFolderIn: (place: string) => `${place}に新しいフォルダ`,
   namePlan: 'プラン名',
   nameFolder: 'フォルダ名',

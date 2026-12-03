@@ -12,26 +12,26 @@ import { useParams } from 'react-router';
 import { useStore } from 'zustand';
 
 import { useExplorer } from '@/components/explorer/explorer-context';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/field';
-import { Modal } from '@/components/ui/modal';
+import { DocumentPage } from '../document/DocumentPage';
 import { NotFound, Problem, Spinner } from '@/components/ui/feedback';
 import { useT } from '@/i18n';
-import { downloadExport, plans, storage } from '@/lib/api';
+import { downloadExport, plans } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { usePlanVocabulary } from '@/lib/vocabulary';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { EdgeInspector } from './EdgeInspector';
 import { HistoryPanel } from './HistoryPanel';
-import { attachmentContent, attachmentMarkdown, fileTitle, uploadProblem } from './attachments';
+import { attachmentContent, attachmentMarkdown, fileTitle } from './attachments';
 import { useCanvasLock } from './canvas-lock';
 import { Inspector } from './Inspector';
 import { PlanCanvas, type FileDropTarget, type PlanCanvasHandle } from './PlanCanvas';
+import { ShareModal } from './ShareModal';
 import { SourcesPanel } from './SourcesPanel';
 import { VersionsPanel } from './VersionsPanel';
 import { TitleBlock } from './TitleBlock';
 import { usePlanDocument } from './use-plan-document';
+import { useUploads } from './use-uploads';
 import { usePlanUndo, useUndoKeys } from './use-undo';
 import { BoardView } from './views/BoardView';
 import { MatrixView } from './views/MatrixView';
@@ -43,18 +43,23 @@ import { ViewBar } from './views/ViewBar';
 export function PlanPage() {
   const { planId = '' } = useParams();
   const user = useAuth((state) => state.user);
-  const { connection, status, denied } = usePlanDocument(planId, user);
+  const { connection, status, synced, denied } = usePlanDocument(planId, user);
 
   if (denied) return <NotFound subject="plan" />;
+  // Which kind of plan it is is only known once its document has arrived.
+  const document =
+    connection !== null && synced ? connection.doc.getMap('meta').get('type') === 'document' : null;
 
   // Exactly the height of the pane, never more: React Flow draws into the box
   // it is given, and a box that grows with its contents is a box of no height.
   return (
     <div className="relative flex h-full min-h-0 flex-col">
-      {connection === null ? (
+      {connection === null || document === null ? (
         <div className="grid flex-1 place-items-center">
           <Spinner />
         </div>
+      ) : document ? (
+        <DocumentPage planId={planId} connection={connection} status={status} />
       ) : (
         <ReactFlowProvider>
           <PlanWorkspace planId={planId} connection={connection} status={status} />
@@ -200,24 +205,7 @@ function PlanWorkspace({
     selectComment(id);
   };
 
-  const [uploading, setUploading] = useState(0);
-
-  /** Stores files one after another, in the order given; stops at the first refusal. */
-  const upload = async (files: readonly File[]) => {
-    setUploading((count) => count + files.length);
-    try {
-      const stored = [];
-      for (const file of files) {
-        stored.push(await storage.upload(planId, file));
-        setUploading((count) => count - 1);
-      }
-      return stored;
-    } catch (cause) {
-      throw uploadProblem(cause);
-    } finally {
-      setUploading(0);
-    }
-  };
+  const { uploading, upload } = useUploads(planId);
 
   const uploadOne = async (file: File) => attachmentContent((await upload([file]))[0]!);
 
@@ -473,33 +461,7 @@ function PlanWorkspace({
         ) : null}
       </div>
 
-      <Modal
-        open={shareUrl !== null}
-        onOpenChange={(open) => !open && setShareUrl(null)}
-        title={t.plan.page.shareTitle}
-        description={t.plan.page.shareDescription}
-      >
-        <div className="space-y-3">
-          <Input readOnly value={shareUrl ?? ''} onFocus={(event) => event.target.select()} />
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="danger"
-              onClick={() => {
-                void plans.unshare(planId);
-                setShareUrl(null);
-              }}
-            >
-              {t.plan.page.stopSharing}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => void navigator.clipboard.writeText(shareUrl ?? '')}
-            >
-              {t.plan.page.copyLink}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <ShareModal planId={planId} url={shareUrl} onClose={() => setShareUrl(null)} />
     </div>
   );
 }

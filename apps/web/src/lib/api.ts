@@ -1,4 +1,4 @@
-import type { PlanDoc, PlanOp } from '@schematic/schema';
+import type { PlanDoc, PlanOp, PlanType } from '@schematic/schema';
 
 import { t } from '@/i18n';
 
@@ -73,6 +73,7 @@ export interface PlanSummary {
   title: string;
   description: string;
   nodeCount: number;
+  type: PlanType;
   updatedAt: string;
   /** Which drawer of the project, or null for its top level. */
   folderId: string | null;
@@ -111,7 +112,13 @@ export interface WorkspaceNavigation {
     /** `parentId` is null for a folder at the project's own top level. */
     folders: { id: string; name: string; parentId: string | null }[];
     /** `folderId` is null for a plan at the project's own top level. */
-    plans: { id: string; title: string; updatedAt: string; folderId: string | null }[];
+    plans: {
+      id: string;
+      title: string;
+      type: 'DIAGRAM' | 'DOCUMENT';
+      updatedAt: string;
+      folderId: string | null;
+    }[];
   }[];
 }
 
@@ -579,10 +586,16 @@ export interface PlanProvenance {
 export const plans = {
   list: (projectId: string) => api<PlanSummary[]>(`/projects/${projectId}/plans`),
   recent: () => api<RecentPlan[]>('/recent'),
-  create: (projectId: string, title: string, description = '', folderId: string | null = null) =>
+  create: (
+    projectId: string,
+    title: string,
+    description = '',
+    folderId: string | null = null,
+    type: PlanType = 'diagram',
+  ) =>
     api<PlanDoc>(`/projects/${projectId}/plans`, {
       method: 'POST',
-      ...json({ title, description, folderId }),
+      ...json({ title, description, folderId, type }),
     }),
   read: (planId: string) => api<PlanDoc>(`/plans/${planId}`),
   update: (planId: string, body: { title?: string; description?: string }) =>
@@ -704,8 +717,7 @@ export const admin = {
   updateAccount: (
     id: string,
     input: { instanceRole?: InstanceRole; suspended?: boolean; storageLimitBytes?: number | null },
-  ) =>
-    api<{ ok: true }>(`/admin/accounts/${id}`, { method: 'PATCH', ...json(input) }),
+  ) => api<{ ok: true }>(`/admin/accounts/${id}`, { method: 'PATCH', ...json(input) }),
 };
 
 /**

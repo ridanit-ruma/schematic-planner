@@ -15,6 +15,8 @@ export const explorer: Messages['explorer'] = {
   newFolder: '新建文件夹',
   newProject: '新建项目',
   newPlanIn: (place: string) => `在“${place}”中新建计划`,
+  newDocument: '新建文档',
+  newDocumentIn: (place: string) => `在“${place}”中新建文档`,
   newFolderIn: (place: string) => `在“${place}”中新建文件夹`,
   namePlan: '计划名称',
   nameFolder: '文件夹名称',

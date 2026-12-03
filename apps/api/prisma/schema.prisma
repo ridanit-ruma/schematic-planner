@@ -223,6 +223,11 @@ model Folder {
   @@index([projectId, parentId])
 }
 
+enum PlanType {
+  DIAGRAM
+  DOCUMENT
+}
+
 model Plan {
   id          String   @id @default(cuid())
   projectId   String
@@ -231,6 +236,9 @@ model Plan {
   folderId    String?
   title       String
   description String   @default("")
+  /// A diagram of nodes and lines, or a document of Markdown. Fixed when the
+  /// plan is made; the snapshot says the same, this is for listing cheaply.
+  type        PlanType @default(DIAGRAM)
   /// Yjs document state: the write model. Every human drag and every MCP call
   /// lands here first.
   ydoc        Bytes?

@@ -122,7 +122,13 @@ export interface WorkspaceNavigation {
     /** `parentId` is null for a folder at the project's own top level. */
     folders: { id: string; name: string; parentId: string | null }[];
     /** `folderId` is null for a plan at the project's own top level. */
-    plans: { id: string; title: string; updatedAt: Date; folderId: string | null }[];
+    plans: {
+      id: string;
+      title: string;
+      type: 'DIAGRAM' | 'DOCUMENT';
+      updatedAt: Date;
+      folderId: string | null;
+    }[];
   }[];
 }
 
@@ -308,7 +314,7 @@ export class PlansService {
           plans: {
             where: { deletedAt: null },
             orderBy: { updatedAt: 'desc' },
-            select: { id: true, title: true, updatedAt: true, folderId: true },
+            select: { id: true, title: true, type: true, updatedAt: true, folderId: true },
           },
         },
       }),
@@ -352,6 +358,7 @@ export class PlansService {
         folderId: input.folderId ?? null,
         title: input.title,
         description: input.description,
+        type: input.type === 'document' ? 'DOCUMENT' : 'DIAGRAM',
         snapshot: emptyPlanDoc('pending', input.title),
       },
     });

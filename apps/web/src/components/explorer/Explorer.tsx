@@ -2,6 +2,7 @@ import {
   Clock,
   FilePlus,
   FolderPlus,
+  NotebookText,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
@@ -285,7 +286,13 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
     void act(async () => {
       switch (request.kind) {
         case 'plan': {
-          const made = await plans.create(request.projectId, name, '', request.folderId);
+          const made = await plans.create(
+            request.projectId,
+            name,
+            '',
+            request.folderId,
+            request.type,
+          );
           void navigate(`/plan/${made.id}`);
           layout.settle();
           return;
@@ -470,6 +477,19 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
                   </ContextAction>
                   <ContextAction
                     onSelect={() =>
+                      startNaming({
+                        kind: 'plan',
+                        projectId: here.id,
+                        folderId: null,
+                        type: 'document',
+                      })
+                    }
+                  >
+                    <NotebookText className="size-3.5 text-ink-faint" />
+                    {t.explorer.newDocumentIn(here.name)}
+                  </ContextAction>
+                  <ContextAction
+                    onSelect={() =>
                       startNaming({ kind: 'folder', projectId: here.id, parentId: null })
                     }
                   >
@@ -547,6 +567,15 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
               disabled={here === null}
               onClick={() =>
                 here !== null && startNaming({ kind: 'plan', projectId: here.id, folderId: null })
+              }
+            />
+            <IconButton
+              label={here === null ? t.explorer.newDocument : t.explorer.newDocumentIn(here.name)}
+              icon={NotebookText}
+              disabled={here === null}
+              onClick={() =>
+                here !== null &&
+                startNaming({ kind: 'plan', projectId: here.id, folderId: null, type: 'document' })
               }
             />
             <IconButton

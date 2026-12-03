@@ -33,8 +33,8 @@ const nav: Nav = {
         { id: 'notes', name: 'Notes', parentId: null },
       ],
       plans: [
-        { id: 'top', title: 'Top', updatedAt: '', folderId: null },
-        { id: 'deep', title: 'Deep', updatedAt: '', folderId: 'invoices' },
+        { id: 'top', title: 'Top', type: 'DIAGRAM', updatedAt: '', folderId: null },
+        { id: 'deep', title: 'Deep', type: 'DIAGRAM', updatedAt: '', folderId: 'invoices' },
       ],
     },
     { id: 'p2', slug: 'site', name: 'Site', folders: [], plans: [] },

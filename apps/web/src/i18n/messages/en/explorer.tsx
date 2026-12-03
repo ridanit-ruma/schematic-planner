@@ -14,6 +14,8 @@ export const explorer = {
   newFolder: 'New folder',
   newProject: 'New project',
   newPlanIn: (place: string) => `New plan in ${place}`,
+  newDocument: 'New document',
+  newDocumentIn: (place: string) => `New document in ${place}`,
   newFolderIn: (place: string) => `New folder in ${place}`,
   namePlan: 'Plan name',
   nameFolder: 'Folder name',
