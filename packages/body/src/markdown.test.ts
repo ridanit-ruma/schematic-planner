@@ -53,7 +53,10 @@ const CANONICAL: Record<string, string> = {
   'callout starting with a list': '> [!danger] Stop\n>\n> - one',
   'callout with fold': '> [!note]- Folded\n> Hidden.',
   'callout with marked title': '> [!tip] **Why** it matters\n> Because.',
-  'raw image': '![alt](https://example.com/a.png)',
+  image: '![alt](https://example.com/a.png)',
+  'image with title': '![a picture](/api/files/abc/a.png "Caption")',
+  'image between paragraphs': 'Before.\n\n![](/api/files/abc/a.png)\n\nAfter.',
+  'image in a quote': '> ![alt](a.png)',
   'raw html': '<div align="center">centred</div>',
   'mixed document':
     '# Plan\n\nIntro with **bold**.\n\n- [ ] first\n- [x] second\n\n> [!note] Heads up\n> Read this.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n<details>\n<summary>Why</summary>\n\nBecause.\n\n</details>',
@@ -121,9 +124,17 @@ describe('normalising', () => {
   });
 });
 
+describe('an image on a line of its own', () => {
+  it('is a block of its own, not source', () => {
+    const json = markdownToJSON('![alt](/api/files/t/a.png "Caption")');
+    expect(json.content).toEqual([
+      { type: 'image', attrs: { src: '/api/files/t/a.png', alt: 'alt', title: 'Caption' } },
+    ]);
+  });
+});
+
 describe('what the schema cannot hold', () => {
   it.each([
-    ['an image', '![alt](https://example.com/a.png)'],
     ['an image inside a paragraph', 'Text with ![alt](a.png) inside.'],
     ['raw HTML', '<div>\n<b>hi</b>\n</div>'],
     ['a comment', '<!-- note to self -->'],
@@ -133,7 +144,6 @@ describe('what the schema cannot hold', () => {
     ['a list mixing tasks and bullets', '- [ ] task\n- bullet'],
     ['an unclosed toggle', '<details>\n<summary>Open</summary>\n\nstill here'],
     ['a list item that opens with a heading', '- # Heading'],
-    ['an image in a quote', '> ![alt](a.png)'],
   ])('keeps %s as a code block of its Markdown', (_name, markdown) => {
     const json = markdownToJSON(markdown);
     expect(JSON.stringify(json)).toContain('rawMarkdown');
@@ -141,7 +151,7 @@ describe('what the schema cannot hold', () => {
   });
 
   it('keeps only the block it could not hold as source', () => {
-    const json = markdownToJSON('# Title\n\n![alt](a.png)\n\nAfter.');
+    const json = markdownToJSON('# Title\n\n<!-- note -->\n\nAfter.');
     expect(json.content?.map((node) => node.type)).toEqual(['heading', 'rawMarkdown', 'paragraph']);
   });
 

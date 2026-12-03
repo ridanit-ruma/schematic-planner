@@ -38,6 +38,8 @@ export const CARD = {
   lineHeight: 20,
   /** The row of tags under the body: a 6 gap and a 16 chip with its border. */
   tagRow: 24,
+  /** A picture on a line of its own, drawn at a fixed height (`h-40`). */
+  imageHeight: 160,
   /**
    * Roughly what fits on one line of body at the standard width.
    *
@@ -46,6 +48,9 @@ export const CARD = {
    */
   charsPerLine: 38,
 } as const;
+
+/** A line that is nothing but a picture: `![alt](src)` or `![alt](src "title")`. */
+const IMAGE_LINE = /^\s*!\[[^\]]*\]\([^)]+\)\s*$/;
 
 /** Columns that fit on a line at this width, never fewer than a few. */
 function perLine(width: number): number {
@@ -118,11 +123,13 @@ export function cardHeight(body: string, width: number = CARD.width, tagged = fa
 
   const columns = perLine(width);
   let lines = 0;
+  let pictures = 0;
   for (const line of text.split('\n')) {
-    lines += Math.max(1, Math.ceil(textColumns(line) / columns));
+    if (IMAGE_LINE.test(line)) pictures += 1;
+    else lines += Math.max(1, Math.ceil(textColumns(line) / columns));
   }
 
-  const wanted = CARD.chrome + lines * CARD.lineHeight + tags;
+  const wanted = CARD.chrome + lines * CARD.lineHeight + pictures * CARD.imageHeight + tags;
   return Math.min(CARD.maxHeight, Math.max(CARD.minHeight, wanted));
 }
 

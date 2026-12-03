@@ -128,8 +128,18 @@ function recoverable(error: unknown): boolean {
 
 function block(node: M.RootContent, context: Context): JSONContent[] {
   switch (node.type) {
-    case 'paragraph':
+    case 'paragraph': {
+      const only = node.children.length === 1 ? node.children[0] : undefined;
+      if (only?.type === 'image') {
+        return [
+          {
+            type: 'image',
+            attrs: { src: only.url, alt: only.alt ?? '', title: only.title ?? null },
+          },
+        ];
+      }
       return [withContent({ type: 'paragraph' }, inline(node.children))];
+    }
     case 'heading':
       return [
         withContent({ type: 'heading', attrs: { level: node.depth } }, inline(node.children)),

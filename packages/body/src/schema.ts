@@ -95,6 +95,36 @@ export const RawMarkdown = Node.create<{ HTMLAttributes: Record<string, string> 
 });
 
 /**
+ * A picture on a line of its own: `![alt](src "title")`.
+ *
+ * A block rather than an inline node, because that is how a picture is put in
+ * a body — dropped between paragraphs — and a block is one thing the editor can
+ * select, move and delete. A picture inside a sentence stays raw Markdown.
+ */
+export const Image = Node.create({
+  name: 'image',
+  group: 'block',
+  atom: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      src: { default: '' },
+      alt: { default: '' },
+      title: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'img[src]' }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['img', mergeAttributes(HTMLAttributes, { loading: 'lazy' })];
+  },
+});
+
+/**
  * Inline code that can sit inside a link or bold text, as it can in Markdown
  * (`[`api`](…)`). Tiptap's default excludes every other mark, which would turn
  * such a line into something the schema cannot hold.
@@ -141,6 +171,7 @@ export function bodyExtensions(
     DetailsContent,
     overrides.callout ?? Callout,
     overrides.rawMarkdown ?? RawMarkdown,
+    Image,
   ];
 }
 

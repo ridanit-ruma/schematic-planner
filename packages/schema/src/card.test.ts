@@ -39,6 +39,13 @@ describe('the height a card is drawn at', () => {
     expect(cardHeight('x'.repeat(CARD.charsPerLine * 2))).toBeGreaterThanOrEqual(drawn);
   });
 
+  it('makes room for a picture on a line of its own', () => {
+    expect(cardHeight('![a](/api/files/t/a.png)')).toBe(CARD.chrome + CARD.imageHeight);
+    expect(cardHeight('Look:\n\n![a](/api/files/t/a.png "Caption")')).toBe(
+      CARD.chrome + 2 * CARD.lineHeight + CARD.imageHeight,
+    );
+  });
+
   it('is the same answer twice, so two layout runs agree', () => {
     const body = 'a body\nwith some lines\nin it';
     expect(cardHeight(body)).toBe(cardHeight(body));
