@@ -16,6 +16,8 @@ export interface McpIdentity {
   readonly workspaceId: string | null;
 }
 
+const LAST_USED_RESOLUTION_MS = 5 * 60_000;
+
 @Injectable()
 export class ApiKeyService {
   constructor(private readonly prisma: PrismaService) {}
@@ -38,10 +40,15 @@ export class ApiKeyService {
     if (key === null || key.revokedAt !== null) return null;
     if (key.user.suspendedAt !== null) return null;
 
-    await this.prisma.apiKey.update({
-      where: { id: key.id },
-      data: { lastUsedAt: new Date() },
-    });
+    // A write on every call is a write on every tool an agent runs. The settings
+    // page shows when a key was last used, which a few minutes do not change.
+    const now = new Date();
+    if (
+      key.lastUsedAt == null ||
+      now.getTime() - key.lastUsedAt.getTime() > LAST_USED_RESOLUTION_MS
+    ) {
+      await this.prisma.apiKey.update({ where: { id: key.id }, data: { lastUsedAt: now } });
+    }
 
     return {
       userId: key.userId,

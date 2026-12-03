@@ -11,6 +11,7 @@ import {
   progressLine,
   renderFound,
   renderHistory,
+  renderApplied,
   renderNext,
   renderNodes,
   renderPlan,
@@ -189,6 +190,33 @@ describe('renderPlanList', () => {
     expect(lines[1]).toBe('  Specs');
     expect(lines[2]).toBe('    Invoices');
     expect(lines[3]?.startsWith('      Invoice rendering')).toBe(true);
+  });
+});
+
+describe('renderApplied', () => {
+  it('says what the batch touched and nothing else', () => {
+    const reply = renderApplied(
+      doc,
+      [
+        { op: 'upsert_node', node: { slug: 'auth', title: 'Auth' } },
+        { op: 'upsert_edge', edge: { kind: 'depends_on', from: 'auth', to: 'db' } },
+        { op: 'delete_node', slug: 'gone' },
+      ],
+      'rev-1',
+    );
+    expect(reply).toContain('Applied 3 operation(s).');
+    expect(reply).toContain('auth "Auth" (task/idea)');
+    expect(reply).toContain('depends_on auth -> db');
+    expect(reply).toContain('Removed: gone');
+    expect(reply).toContain('3 nodes');
+    expect(reply).toContain('Revision: rev-1');
+    expect(reply).not.toContain('Group');
+  });
+
+  it('follows a renamed node to its new name', () => {
+    const reply = renderApplied(doc, [{ op: 'rename_node', from: 'old', to: 'db' }], 'r');
+    expect(reply).toContain('db "Database"');
+    expect(reply).toContain('Renamed: old -> db');
   });
 });
 

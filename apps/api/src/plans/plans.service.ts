@@ -144,6 +144,16 @@ export class PlansService {
     const plans = await this.prisma.plan.findMany({
       where: { projectId, deletedAt: null, ...outsideFolders(hidden) },
       orderBy: { updatedAt: 'desc' },
+      // Not the ydoc: the list reads the projection, and the CRDT is the largest
+      // column in the row.
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        snapshot: true,
+        updatedAt: true,
+        folderId: true,
+      },
     });
 
     return plans.map((plan) => ({
@@ -495,7 +505,7 @@ export class PlansService {
         ...(input.description !== undefined && { description: input.description }),
       },
     ];
-    return this.applyOps(userId, planId, ops, actor);
+    return (await this.applyOps(userId, planId, ops, actor)).doc;
   }
 
   /**
@@ -586,7 +596,7 @@ export class PlansService {
     ops: readonly PlanOp[],
     actor: ChangeActor = { userId },
     expectedRevision?: string,
-  ): Promise<PlanDoc> {
+  ): Promise<{ doc: PlanDoc; revision: string }> {
     await this.access.requirePlan(userId, planId, 'EDITOR');
 
     // Both writes below are one act, so they carry one batch: placing what was
@@ -596,45 +606,41 @@ export class PlansService {
     // What the plan was before an agent's batch, so a person can take it back.
     let before: PlanDoc | null = null;
 
-    const applied = await this.refusingStale(() =>
-      this.collab.withDocument(
-      planId,
-      (document) => {
-        // Compared here and nowhere else. Read the revision before opening the
-        // document and the check races the very thing it guards: the plan can
-        // move between the comparison and the write. Inside the transaction the
-        // two are one act, and a batch that loses writes nothing at all.
-        if (expectedRevision !== undefined) {
-          const current = planRevision(document);
-          if (current !== expectedRevision) throw new StaleRevisionError(expectedRevision, current);
+    const result = await this.refusingStale(() =>
+      this.collab.session(planId, batched, async (write) => {
+        const applied = await write((document) => {
+          // Compared here and nowhere else. Read the revision before opening the
+          // document and the check races the very thing it guards: the plan can
+          // move between the comparison and the write. Inside the transaction the
+          // two are one act, and a batch that loses writes nothing at all.
+          if (expectedRevision !== undefined) {
+            const current = planRevision(document);
+            if (current !== expectedRevision) throw new StaleRevisionError(expectedRevision, current);
+          }
+          if (actor.apiKeyId != null) before = readPlanDoc(document).doc;
+          applyOpsToDoc(document, ops, ORIGIN_AGENT);
+          return this.documents.project(planId, document).doc;
+        });
+
+        // Agents declare structure and never coordinates, so everything they add
+        // arrives unplaced. Placing it here is what keeps that promise: without it a
+        // batch of new nodes piles up on the origin until somebody presses Arrange.
+        // No revision check on this one: placing what was just added is the tail
+        // of the same act, on the same open document.
+        let doc = applied;
+        if (applied.nodes.some((node) => node.position === null)) {
+          const { positions, sizes, labels } = await layoutPlan(applied, { scope: 'unpinned' });
+          doc = await write((document) => {
+            commitLayout(document, positions, ORIGIN_LAYOUT, sizes, labels);
+            return this.documents.project(planId, document).doc;
+          });
         }
-        if (actor.apiKeyId != null) before = readPlanDoc(document).doc;
-        applyOpsToDoc(document, ops, ORIGIN_AGENT);
-        return this.documents.project(planId, document).doc;
-      },
-      batched,
-      ),
+        return { doc, revision: await write((document) => planRevision(document)) };
+      }),
     );
 
     if (before !== null) await recordVersion(this.prisma, planId, before, 'before-agent', actor);
-
-    // Agents declare structure and never coordinates, so everything they add
-    // arrives unplaced. Placing it here is what keeps that promise: without it a
-    // batch of new nodes piles up on the origin until somebody presses Arrange.
-    if (!applied.nodes.some((node) => node.position === null)) return applied;
-
-    // No check on this one: placing what was just added is the tail of the same
-    // act, and the revision it would be compared against is the one this call
-    // itself just moved.
-    const { positions, sizes, labels } = await layoutPlan(applied, { scope: 'unpinned' });
-    return this.collab.withDocument(
-      planId,
-      (document) => {
-        commitLayout(document, positions, ORIGIN_LAYOUT, sizes, labels);
-        return this.documents.project(planId, document).doc;
-      },
-      batched,
-    );
+    return result;
   }
 
   /**

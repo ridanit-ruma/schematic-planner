@@ -141,12 +141,19 @@ export class PlansController {
 
   /** The REST twin of the MCP `apply_ops` tool. Same schema, same code path. */
   @Post('plans/:id/ops')
-  applyOps(
+  async applyOps(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Body(new ZodPipe(applyOpsSchema)) body: ApplyOpsInput,
   ) {
-    return this.plans.applyOps(user.id, id, body.ops, { userId: user.id }, body.expectedRevision);
+    const applied = await this.plans.applyOps(
+      user.id,
+      id,
+      body.ops,
+      { userId: user.id },
+      body.expectedRevision,
+    );
+    return applied.doc;
   }
 
   @Post('plans/:id/layout')

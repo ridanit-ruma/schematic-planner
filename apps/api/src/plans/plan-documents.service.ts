@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { initializePlan, migrateBodies, readPlanDoc } from '@schematic/ydoc';
 import { diffPlans, planDocFromSnapshot, type PlanDoc } from '@schematic/schema';
 import * as Y from 'yjs';
@@ -37,6 +37,13 @@ export class PlanDocumentsService {
    */
   private readonly recorded = new Map<string, PlanDoc>();
   private readonly writing = new Map<string, ChangeActor>();
+  /**
+   * The state each loaded plan was last stored at. A server write stores the
+   * document itself and Hocuspocus stores it again on disconnect; with this the
+   * second store sees nothing new and writes nothing. A hash of the whole
+   * update, not the state vector: a deletion does not move the state vector.
+   */
+  private readonly stored = new Map<string, string>();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -72,6 +79,7 @@ export class PlanDocumentsService {
         });
         this.logger.log(`plan ${planId}: converted ${converted} node bodies to blocks`);
       }
+      this.stored.set(planId, digest(Y.encodeStateAsUpdate(document)));
       return;
     }
 
@@ -133,12 +141,16 @@ export class PlanDocumentsService {
   forget(planId: string): void {
     this.recorded.delete(planId);
     this.writing.delete(planId);
+    this.stored.delete(planId);
   }
 
   /** Encode the document and refresh the projection that everything else reads. */
   async persist(planId: string, document: Y.Doc): Promise<void> {
-    await this.record(planId, document);
     const state = Buffer.from(Y.encodeStateAsUpdate(document));
+    const hash = digest(state);
+    if (this.stored.get(planId) === hash) return;
+
+    await this.record(planId, document);
     const { doc, dropped } = this.project(planId, document);
 
     if (dropped.length > 0) {
@@ -154,12 +166,17 @@ export class PlanDocumentsService {
         description: doc.description,
       },
     });
+    this.stored.set(planId, hash);
   }
 
   project(planId: string, document: Y.Doc): { doc: PlanDoc; dropped: readonly string[] } {
     const result = readPlanDoc(document, { updatedAt: new Date().toISOString() });
     return { doc: { ...result.doc, id: planId }, dropped: result.dropped };
   }
+}
+
+function digest(update: Uint8Array): string {
+  return createHash('sha256').update(update).digest('base64');
 }
 
 function sameActor(a: ChangeActor, b: ChangeActor): boolean {

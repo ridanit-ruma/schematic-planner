@@ -10,6 +10,7 @@ import {
   workState,
   type Diagnostic,
   type PlanDoc,
+  type PlanOpInput,
   type TraceResult,
   type Validation,
   type Vocabulary,
@@ -90,6 +91,53 @@ export function renderPlan(
  * actually said, and the only way to the words was the whole export — the
  * document, to read one paragraph of it.
  */
+/**
+ * The reply to a batch: what it touched, in a line each, and the revision.
+ *
+ * Not the whole plan. The caller wrote these operations and already knows what
+ * they say; sending the outline back on every batch made each call cost as much
+ * context as reading the plan, which on a plan of a hundred nodes was most of
+ * what an agent spent. get_plan is there for the whole picture.
+ */
+export function renderApplied(
+  doc: PlanDoc,
+  ops: readonly PlanOpInput[],
+  revision: string,
+): string {
+  const touched = new Set<string>();
+  const edges: string[] = [];
+  const removed: string[] = [];
+  const renamed: string[] = [];
+  for (const op of ops) {
+    if (op.op === 'upsert_node') touched.add(op.node.slug);
+    else if (op.op === 'delete_node') removed.push(op.slug);
+    else if (op.op === 'rename_node') {
+      touched.add(op.to);
+      renamed.push(`${op.from} -> ${op.to}`);
+    } else if (op.op === 'upsert_edge') {
+      edges.push(`${op.edge.kind ?? 'depends_on'} ${op.edge.from} -> ${op.edge.to}`);
+    } else if (op.op === 'delete_edge') {
+      removed.push(op.id ?? `${op.kind ?? 'depends_on'} ${op.from ?? '?'} -> ${op.to ?? '?'}`);
+    }
+  }
+
+  const bySlug = new Map(doc.nodes.map((node) => [node.slug, node]));
+  const nodes = [...touched].map((slug) => {
+    const node = bySlug.get(slug);
+    return node === undefined ? `${slug} (not in the plan)` : `${slug} "${node.title}" (${node.kind}/${node.status})`;
+  });
+  const flows = doc.edges.filter((edge) => edge.kind !== 'contains').length;
+
+  return [
+    `Applied ${ops.length} operation(s).`,
+    ...(nodes.length > 0 ? [`Nodes: ${nodes.join(', ')}`] : []),
+    ...(edges.length > 0 ? [`Edges: ${edges.join(', ')}`] : []),
+    ...(renamed.length > 0 ? [`Renamed: ${renamed.join(', ')}`] : []),
+    ...(removed.length > 0 ? [`Removed: ${removed.join(', ')}`] : []),
+    `The plan has ${doc.nodes.length} nodes and ${flows} lines. Revision: ${revision}`,
+  ].join('\n');
+}
+
 export function renderNodes(doc: PlanDoc, slugs: readonly string[]): string {
   const graph = buildPlanGraph(doc);
   const lines: string[] = [];

@@ -24,6 +24,7 @@ import { agentAuthor, signComments } from './authorship.js';
 import {
   matchingLine,
   renderFound,
+  renderApplied,
   renderNext,
   renderHistory,
   renderNodes,
@@ -818,10 +819,11 @@ export class McpFactory {
           'How a plan grows once it exists, and the only write door. Takes the plan id from ' +
           'create_plan or list_plans, so it changes a drawing that is already there — ' +
           'including one somebody else made.\n\n' +
-          'Call it as often as you like. Each batch is applied in one transaction and reaches ' +
-          'every open canvas at once, so a person looking at the plan watches it change under ' +
-          'them rather than being handed a finished picture. Node upserts are keyed by slug, ' +
-          'so retrying never duplicates.\n\n' +
+          'Each batch is applied in one transaction and reaches every open canvas at once. ' +
+          'Make each batch one step of the drawing — a part with its nodes and lines — rather ' +
+          'than one node: every call is a round trip. The reply lists only what the batch touched and the new revision; ' +
+          'get_plan shows the whole plan. Node upserts are keyed by slug, so retrying never ' +
+          'duplicates.\n\n' +
           'upsert_comment leaves a note on the drawing rather than changing it: a question, ' +
           'an objection, something you are unsure of. Use it when you would otherwise have to ' +
           'guess — a note sits on the canvas where a person will see it and can answer, which ' +
@@ -850,19 +852,14 @@ export class McpFactory {
           ]);
           const checked = checkVocabulary(signed, before, vocabulary);
           if (!checked.ok) return failure(checked.message);
-          const doc = await this.plans.applyOps(
+          const { doc, revision } = await this.plans.applyOps(
             identity.userId,
             planId,
             checked.ops,
             { userId: identity.userId, apiKeyId: identity.keyId },
             expectedRevision,
           );
-          const revision = await this.plans.revision(planId);
-          const doubled = doubledFlows(doc, checked.ops);
-          return text(
-            `Applied ${ops.length} operation(s).\n\n${doubled}${renderPlan(doc, 'outline', vocabulary)}` +
-              `\n\nRevision: ${revision}`,
-          );
+          return text(`${doubledFlows(doc, checked.ops)}${renderApplied(doc, checked.ops, revision)}`);
         } catch (error) {
           return failure(reason(error));
         }
