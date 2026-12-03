@@ -1067,7 +1067,7 @@ Exported from Schematic Planner. \`plan.json\` holds the same content in machine
       "x": 380,
       "y": -40,
       "width": 300,
-      "height": 336
+      "height": 340
     },
     {
       "id": "database",
@@ -1076,7 +1076,7 @@ Exported from Schematic Planner. \`plan.json\` holds the same content in machine
       "x": 400,
       "y": 0,
       "width": 260,
-      "height": 76,
+      "height": 100,
       "color": "4"
     },
     {
@@ -1086,7 +1086,7 @@ Exported from Schematic Planner. \`plan.json\` holds the same content in machine
       "x": 400,
       "y": 200,
       "width": 260,
-      "height": 76,
+      "height": 80,
       "color": "3"
     },
     {

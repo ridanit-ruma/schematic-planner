@@ -317,8 +317,8 @@ function Card({ id, data, selected }: NodeProps<PlanFlowNode>) {
           </div>
         ) : null}
         {node.tags.length > 0 ? (
-          /* One row, clipped rather than wrapped: the card's height is measured
-             without the tags, the same way on the server and here. */
+          /* One row, clipped rather than wrapped: the card's height counts one
+             row of tags (`CARD.tagRow`), the same way on the server and here. */
           <p className="mt-1.5 flex min-w-0 gap-1 overflow-hidden">
             {node.tags.map((tag) => (
               <span

@@ -19,8 +19,11 @@ export const CARD = {
   /** How narrow and how wide a person may drag one. */
   minWidth: 180,
   maxWidth: 720,
-  /** Title, identifier and padding, before a single line of body. */
-  chrome: 56,
+  /**
+   * Title, identifier, padding and the gap above the body, before a single line
+   * of it: 16 of padding, a 19.25 title, 2, a 16.5 identifier and 6.
+   */
+  chrome: 60,
   /** A card with nothing to say. */
   minHeight: 76,
   /**
@@ -31,7 +34,10 @@ export const CARD = {
    * inspector and in the export either way.
    */
   maxHeight: 420,
-  lineHeight: 16,
+  /** One line of body: 12px text at `leading-relaxed`, which is 19.5, rounded up. */
+  lineHeight: 20,
+  /** The row of tags under the body: a 6 gap and a 16 chip with its border. */
+  tagRow: 24,
   /**
    * Roughly what fits on one line of body at the standard width.
    *
@@ -105,9 +111,10 @@ export function textColumns(text: string): number {
  * body outruns the estimate scrolls rather than clipping, which is what the
  * ceiling needs anyway.
  */
-export function cardHeight(body: string, width: number = CARD.width): number {
+export function cardHeight(body: string, width: number = CARD.width, tagged = false): number {
   const text = body.trim();
-  if (text === '') return CARD.minHeight;
+  const tags = tagged ? CARD.tagRow : 0;
+  if (text === '') return CARD.minHeight + tags;
 
   const columns = perLine(width);
   let lines = 0;
@@ -115,7 +122,7 @@ export function cardHeight(body: string, width: number = CARD.width): number {
     lines += Math.max(1, Math.ceil(textColumns(line) / columns));
   }
 
-  const wanted = CARD.chrome + lines * CARD.lineHeight;
+  const wanted = CARD.chrome + lines * CARD.lineHeight + tags;
   return Math.min(CARD.maxHeight, Math.max(CARD.minHeight, wanted));
 }
 
@@ -129,10 +136,10 @@ export function cardHeight(body: string, width: number = CARD.width): number {
  * the body changes it is out of date, and everything in this repository asks
  * this function instead.
  */
-export function cardBounds(node: Pick<PlanNode, 'body' | 'size'>): {
+export function cardBounds(node: Pick<PlanNode, 'body' | 'size'> & { tags?: readonly string[] }): {
   width: number;
   height: number;
 } {
   const width = node.size?.width ?? CARD.width;
-  return { width, height: cardHeight(node.body, width) };
+  return { width, height: cardHeight(node.body, width, (node.tags?.length ?? 0) > 0) };
 }
