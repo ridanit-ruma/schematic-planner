@@ -8,7 +8,7 @@ import {
 import { ORIGIN_LAYOUT, ORIGIN_LOCAL, applyOps, commitLayout, readPlanDoc } from '@schematic/ydoc';
 import { ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useStore } from 'zustand';
 
 import { useExplorer } from '@/components/explorer/explorer-context';
@@ -100,6 +100,28 @@ function PlanWorkspace({
   useEffect(() => setVocabulary(words.vocabulary), [setVocabulary, words.vocabulary]);
 
   const { setCenter, fitView } = useReactFlow();
+  // A link from a document names a node: once it is drawn, it is selected and
+  // framed — after the opening frame of the whole plan, not under it.
+  const [search, setSearch] = useSearchParams();
+  const linked = search.get('node');
+  const linkedDrawn = linked !== null && nodes.some((node) => node.id === linked);
+  useEffect(() => {
+    if (!linkedDrawn || linked === null) return;
+    let at = requestAnimationFrame(() => {
+      at = requestAnimationFrame(() => {
+        select(linked);
+        void fitView({ nodes: [{ id: linked }], duration: 320, maxZoom: 1 });
+        setSearch(
+          (params) => {
+            params.delete('node');
+            return params;
+          },
+          { replace: true },
+        );
+      });
+    });
+    return () => cancelAnimationFrame(at);
+  }, [linked, linkedDrawn, select, fitView, setSearch]);
   const undo = usePlanUndo(doc);
   // Locked, the plan is looked at and not changed: not on the canvas, not in
   // the inspector, not by an undo key.

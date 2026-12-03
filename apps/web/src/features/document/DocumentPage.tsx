@@ -114,6 +114,11 @@ export function DocumentPage({
                 className="document-editor"
                 onUpload={async (file) => attachmentContent((await upload([file]))[0]!)}
                 onError={setError}
+                findNodes={
+                  words.plan === null
+                    ? undefined
+                    : (query) => plans.findNodes(words.plan!.project.id, query)
+                }
               />
             </article>
             <OutlineAside outline={outline} onGo={goTo} />

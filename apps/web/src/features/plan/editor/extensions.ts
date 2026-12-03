@@ -4,35 +4,52 @@ import { Slice, type Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
 
-import type { Block } from './blocks';
+import type { Editor, Range } from '@tiptap/core';
+import type { LucideIcon } from 'lucide-react';
+
+/** One line of a menu opened by typing: a block to turn into, a node to link to. */
+export interface MenuItem {
+  readonly key: string;
+  readonly icon: LucideIcon;
+  readonly label: string;
+  /** Said after the label, quieter: where a linked node lives. */
+  readonly hint?: string;
+  /** Carries the choice out, after removing what was typed to open the menu. */
+  readonly run: (editor: Editor, range: Range) => void;
+}
 
 export interface SlashMenuBridge {
   /** Called with the open menu's state, or null once it closes. */
-  readonly onChange: (props: SuggestionProps<Block, Block> | null) => void;
+  readonly onChange: (props: SuggestionProps<MenuItem, MenuItem> | null) => void;
   /** The open menu's keyboard handling; true when it used the key. */
   readonly onKeyDown: (event: KeyboardEvent) => boolean;
-  readonly items: (query: string) => Block[];
+  readonly items: (query: string) => MenuItem[] | Promise<MenuItem[]>;
 }
 
 /**
  * `/` opens a menu of blocks. The menu itself is React, drawn by the editor
  * component; this only reports what was typed and where.
  */
-export const SlashCommand = Extension.create<{ bridge: SlashMenuBridge | null }>({
+export const SlashCommand = Extension.create<{
+  bridge: SlashMenuBridge | null;
+  char: string;
+  allowSpaces: boolean;
+}>({
   name: 'slashCommand',
 
   addOptions() {
-    return { bridge: null };
+    return { bridge: null, char: '/', allowSpaces: false };
   },
 
   addProseMirrorPlugins() {
     const bridge = this.options.bridge;
     if (bridge === null) return [];
     return [
-      Suggestion<Block, Block>({
+      Suggestion<MenuItem, MenuItem>({
         editor: this.editor,
-        pluginKey: new PluginKey('slashCommand'),
-        char: '/',
+        pluginKey: new PluginKey(this.name),
+        char: this.options.char,
+        allowSpaces: this.options.allowSpaces,
         // Not in code: a path typed there is a path.
         allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
         items: ({ query }) => bridge.items(query),

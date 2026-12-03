@@ -68,6 +68,14 @@ export interface SessionSummary {
   current: boolean;
 }
 
+/** A diagram node somebody can link to from a document. */
+export interface NodeTarget {
+  planId: string;
+  planTitle: string;
+  slug: string;
+  title: string;
+}
+
 export interface PlanSummary {
   id: string;
   title: string;
@@ -586,6 +594,9 @@ export interface PlanProvenance {
 export const plans = {
   list: (projectId: string) => api<PlanSummary[]>(`/projects/${projectId}/plans`),
   recent: () => api<RecentPlan[]>('/recent'),
+  /** Diagram nodes in a project whose title or identifier holds `query`, for a document to link to. */
+  findNodes: (projectId: string, query: string) =>
+    api<NodeTarget[]>(`/projects/${projectId}/nodes?q=${encodeURIComponent(query)}`),
   create: (
     projectId: string,
     title: string,

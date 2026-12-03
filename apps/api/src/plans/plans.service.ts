@@ -50,6 +50,16 @@ import { PlanDocumentsService, type ChangeActor } from './plan-documents.service
 import { recordVersion } from './plan-version-record.js';
 import type { CreatePlanInput, LayoutInput, ShareInput, UpdatePlanInput } from './plans.dto.js';
 
+/** A node a document can link to. */
+export interface NodeTarget {
+  planId: string;
+  planTitle: string;
+  slug: string;
+  title: string;
+}
+
+const NODE_TARGETS = 20;
+
 export interface PlanSummary {
   id: string;
   title: string;
@@ -146,6 +156,41 @@ export class PlansService {
     private readonly documents: PlanDocumentsService,
     private readonly vocabulary: VocabularyService,
   ) {}
+
+  /**
+   * Diagram nodes in a project whose title or identifier holds `query`, for a
+   * document to link to. Most recently changed plans first; the projection is
+   * read, never the live document.
+   */
+  async findNodes(userId: string, projectId: string, query: string): Promise<NodeTarget[]> {
+    await this.access.requireProject(userId, projectId, 'VIEWER');
+    const hidden = await hiddenFolderIds(this.prisma, { projectId });
+    const plans = await this.prisma.plan.findMany({
+      where: { projectId, type: 'DIAGRAM', deletedAt: null, ...outsideFolders(hidden) },
+      orderBy: { updatedAt: 'desc' },
+      select: { id: true, title: true, description: true, snapshot: true },
+    });
+    const needle = query.trim().toLowerCase();
+    const found: NodeTarget[] = [];
+    for (const plan of plans) {
+      for (const node of planDocFromSnapshot(plan.snapshot, plan).nodes) {
+        if (found.length >= NODE_TARGETS) return found;
+        if (
+          needle === '' ||
+          node.title.toLowerCase().includes(needle) ||
+          node.slug.includes(needle)
+        ) {
+          found.push({
+            planId: plan.id,
+            planTitle: plan.title,
+            slug: node.slug,
+            title: node.title,
+          });
+        }
+      }
+    }
+    return found;
+  }
 
   async list(userId: string, projectId: string): Promise<PlanSummary[]> {
     await this.access.requireProject(userId, projectId, 'VIEWER');
