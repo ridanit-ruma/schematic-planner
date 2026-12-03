@@ -121,6 +121,13 @@ export const admin = {
     suspendTitle: (name: string) => `Suspend ${name}?`,
     suspendDescription:
       'They are signed out everywhere immediately and cannot sign in again. Their workspaces, plans and history stay exactly as they are.',
+    storage: (used: string, limit: string) => `${used} of ${limit} stored`,
+    changeLimit: 'Change storage limit',
+    limitTitle: (name: string) => `Storage limit for ${name}`,
+    limitDescription:
+      'How much they can upload across every plan. Uploads past it are refused; nothing already stored is removed.',
+    limitLabel: 'Limit in MB',
+    useDefault: 'Use the default',
   },
   usage: {
     documentTitle: 'Usage',

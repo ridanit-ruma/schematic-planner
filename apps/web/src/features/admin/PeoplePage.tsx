@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownAction } from '@/components/ui/dropdown-menu';
 import { Problem, Spinner } from '@/components/ui/feedback';
+import { Field, Input } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import { RowMenu } from '@/components/ui/row-menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
@@ -12,7 +13,7 @@ import { useT } from '@/i18n';
 import { admin, type AccountSummary } from '@/lib/api';
 import { useLiveList } from '@/lib/use-live-list';
 import { useAuth } from '@/lib/auth-store';
-import { formatWhen } from '@/lib/utils';
+import { formatBytes, formatWhen } from '@/lib/utils';
 import { useDocumentTitle } from '@/lib/use-document-title';
 
 /**
@@ -30,6 +31,8 @@ export function PeoplePage() {
   const [accounts, setAccounts] = useState<AccountSummary[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [suspending, setSuspending] = useState<AccountSummary | null>(null);
+  const [limiting, setLimiting] = useState<AccountSummary | null>(null);
+  const [limitMb, setLimitMb] = useState('');
 
   const reload = (): void => {
     admin.accounts().then(setAccounts).catch(setError);
@@ -38,11 +41,16 @@ export function PeoplePage() {
 
   const change = async (
     account: AccountSummary,
-    input: { instanceRole?: 'OWNER' | 'MEMBER'; suspended?: boolean },
+    input: {
+      instanceRole?: 'OWNER' | 'MEMBER';
+      suspended?: boolean;
+      storageLimitBytes?: number | null;
+    },
   ): Promise<void> => {
     try {
       await admin.updateAccount(account.id, input);
       setSuspending(null);
+      setLimiting(null);
       reload();
     } catch (cause) {
       setError(cause);
@@ -111,6 +119,12 @@ export function PeoplePage() {
               </TD>
               <TD className="text-xs text-ink-muted" hide="md">
                 {t.admin.people.holds(account.workspaces, account.plans, account.keys)}
+                <span className="block text-2xs text-ink-faint">
+                  {t.admin.people.storage(
+                    formatBytes(account.storageUsed),
+                    formatBytes(account.storageLimit),
+                  )}
+                </span>
               </TD>
               <TD className="text-xs text-ink-muted" hide="sm">
                 {formatWhen(account.createdAt)}
@@ -134,6 +148,14 @@ export function PeoplePage() {
                         {t.admin.people.makeOwner}
                       </DropdownAction>
                     )}
+                    <DropdownAction
+                      onSelect={() => {
+                        setLimitMb(String(Math.round(account.storageLimit / 1024 ** 2)));
+                        setLimiting(account);
+                      }}
+                    >
+                      {t.admin.people.changeLimit}
+                    </DropdownAction>
                     {account.suspendedAt === null ? (
                       <DropdownAction tone="danger" onSelect={() => setSuspending(account)}>
                         {t.admin.people.suspend}
@@ -156,6 +178,55 @@ export function PeoplePage() {
           <Author by={{ name: me?.name ?? t.admin.people.you, agent: null }} />,
         )}
       </p>
+
+      <Modal
+        open={limiting !== null}
+        onOpenChange={(open) => !open && setLimiting(null)}
+        title={t.admin.people.limitTitle(limiting?.name ?? '')}
+        description={t.admin.people.limitDescription}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const mb = Number(limitMb);
+            if (limiting === null || !Number.isFinite(mb) || mb < 0) return;
+            void change(limiting, { storageLimitBytes: Math.round(mb * 1024 ** 2) });
+          }}
+        >
+          <Field label={t.admin.people.limitLabel}>
+            {(id) => (
+              <Input
+                id={id}
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={limitMb}
+                onChange={(event) => setLimitMb(event.target.value)}
+              />
+            )}
+          </Field>
+          <div className="flex justify-between gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={limiting?.storageLimitSet !== true}
+              onClick={() => {
+                if (limiting !== null) void change(limiting, { storageLimitBytes: null });
+              }}
+            >
+              {t.admin.people.useDefault}
+            </Button>
+            <span className="flex gap-2">
+              <Button type="button" variant="ghost" onClick={() => setLimiting(null)}>
+                {t.common.cancel}
+              </Button>
+              <Button type="submit">{t.common.save}</Button>
+            </span>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={suspending !== null}

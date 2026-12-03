@@ -122,6 +122,13 @@ export const admin: Messages['admin'] = {
     suspendTitle: (name: string) => `${name} 님의 계정을 정지할까요?`,
     suspendDescription:
       '모든 기기에서 즉시 로그아웃되며 다시 로그인할 수 없습니다. 워크스페이스, 플랜, 기록은 그대로 남습니다.',
+    storage: (used: string, limit: string) => `${limit} 중 ${used} 사용`,
+    changeLimit: '저장 공간 한도 변경',
+    limitTitle: (name: string) => `${name}님의 저장 공간 한도`,
+    limitDescription:
+      '모든 플랜에 걸쳐 업로드할 수 있는 용량입니다. 한도를 넘는 업로드는 거부되며, 이미 저장된 파일은 지워지지 않습니다.',
+    limitLabel: '한도 (MB)',
+    useDefault: '기본값 사용',
   },
   usage: {
     documentTitle: '사용량',

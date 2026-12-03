@@ -114,6 +114,12 @@ export const admin: Messages['admin'] = {
     suspendTitle: (name: string) => `停用 ${name}？`,
     suspendDescription:
       '对方会立即在所有设备上退出登录，并且无法再次登录。其工作区、计划和历史记录都会原样保留。',
+    storage: (used: string, limit: string) => `已用 ${used}，共 ${limit}`,
+    changeLimit: '更改存储上限',
+    limitTitle: (name: string) => `${name} 的存储上限`,
+    limitDescription: '在所有计划中可上传的总量。超出上限的上传会被拒绝；已存储的文件不会被删除。',
+    limitLabel: '上限（MB）',
+    useDefault: '使用默认值',
   },
   usage: {
     documentTitle: '用量',
