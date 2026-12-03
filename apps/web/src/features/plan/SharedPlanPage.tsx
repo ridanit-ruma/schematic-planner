@@ -1,5 +1,5 @@
 import type { PlanDoc } from '@schematic/schema';
-import { initializePlan } from '@schematic/ydoc';
+import { documentFragment, initializePlan } from '@schematic/ydoc';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -11,6 +11,7 @@ import { NotFound, Problem, Spinner } from '@/components/ui/feedback';
 import { useT } from '@/i18n';
 import { config } from '@/lib/config';
 import { isMissing, plans } from '@/lib/api';
+import { BodyEditor } from './editor/BodyEditor';
 import { PlanCanvas } from './PlanCanvas';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { useSharedVocabulary } from '@/lib/vocabulary';
@@ -57,11 +58,55 @@ export function SharedPlanPage() {
     );
   }
 
-  return <SharedCanvas plan={doc} token={token} />;
+  return doc.type === 'document' ? (
+    <SharedDocument plan={doc} token={token} />
+  ) : (
+    <SharedCanvas plan={doc} token={token} />
+  );
+}
+
+/** A shared document: its text, as its members see it, and nothing to change. */
+function SharedDocument({ plan, token }: { plan: PlanDoc; token: string }) {
+  const fragment = useMemo(() => {
+    const ydoc = new Y.Doc();
+    initializePlan(ydoc, plan);
+    return documentFragment(ydoc);
+  }, [plan]);
+  useDocumentTitle(plan.title);
+
+  return (
+    <div className="flex h-dvh min-h-0 flex-col">
+      <SharedHeader title={plan.title} token={token} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <article className="mx-auto max-w-3xl px-6 py-10">
+          <BodyEditor fragment={fragment} editable={false} className="document-editor" />
+        </article>
+      </div>
+    </div>
+  );
+}
+
+function SharedHeader({ title, token, count }: { title: string; token: string; count?: number }) {
+  const t = useT();
+  return (
+    <header className="flex h-11 shrink-0 items-center gap-2 border-b border-rule bg-surface px-2 sm:gap-4 sm:px-3">
+      <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</h1>
+      {count === undefined ? null : <PlanSize count={count} />}
+      <span className="hidden text-xs text-ink-muted sm:inline">{t.plan.shared.readOnly}</span>
+      <Button
+        size="sm"
+        variant="quiet"
+        onClick={() => {
+          window.location.href = `${config.apiUrl}/share/${token}/export`;
+        }}
+      >
+        {t.plan.shared.export}
+      </Button>
+    </header>
+  );
 }
 
 function SharedCanvas({ plan, token }: { plan: PlanDoc; token: string }) {
-  const t = useT();
   const connection = useMemo<PlanConnection>(() => {
     const ydoc = new Y.Doc();
     initializePlan(ydoc, plan);
@@ -85,20 +130,7 @@ function SharedCanvas({ plan, token }: { plan: PlanDoc; token: string }) {
   return (
     <ReactFlowProvider>
       <div className="flex h-dvh min-h-0 flex-col">
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b border-rule bg-surface px-2 sm:gap-4 sm:px-3">
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{plan.title}</h1>
-          <PlanSize count={nodes.length} />
-          <span className="hidden text-xs text-ink-muted sm:inline">{t.plan.shared.readOnly}</span>
-          <Button
-            size="sm"
-            variant="quiet"
-            onClick={() => {
-              window.location.href = `${config.apiUrl}/share/${token}/export`;
-            }}
-          >
-            {t.plan.shared.export}
-          </Button>
-        </header>
+        <SharedHeader title={plan.title} token={token} count={nodes.length} />
         <div className="min-h-0 flex-1">
           <PlanCanvas connection={connection} readOnly onApplyOps={() => undefined} />
         </div>
