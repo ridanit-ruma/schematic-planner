@@ -68,7 +68,35 @@ const GRAB_SLOP = 3;
 
 const NOTE_LIFT = 13;
 
+const leavingCache = new WeakMap<
+  readonly { id: string; source: string }[],
+  Map<string, string[]>
+>();
+const NONE: readonly string[] = [];
 
+/**
+ * The ids of the lines leaving a node, sorted, worked out once per edge list.
+ * Each line used to filter and sort the whole list itself, in a selector that
+ * runs on every change to the store: a plan of a few hundred lines did that a
+ * few hundred times over, every frame.
+ */
+function leaving(
+  edges: readonly { id: string; source: string }[],
+  from: string | undefined,
+): readonly string[] {
+  let bySource = leavingCache.get(edges);
+  if (bySource === undefined) {
+    bySource = new Map();
+    for (const edge of edges) {
+      const ids = bySource.get(edge.source);
+      if (ids === undefined) bySource.set(edge.source, [edge.id]);
+      else ids.push(edge.id);
+    }
+    for (const ids of bySource.values()) ids.sort();
+    leavingCache.set(edges, bySource);
+  }
+  return (from === undefined ? undefined : bySource.get(from)) ?? NONE;
+}
 
 /** A node's box on the canvas, for a line that meets a side somebody chose. */
 function boxOf(node: ReturnType<typeof useInternalNode>) {
@@ -92,12 +120,14 @@ function Line({
   selected,
   data,
 }: EdgeProps<PlanFlowEdge>) {
-  const zoom = useStore((state) => state.transform[2]);
   const arrivedAt = usePlanStore((state) => state.arrivals.get(id));
-  const dimmed = usePlanStore((state) => state.related !== null && !state.related.has(id));
-  const lit = usePlanStore((state) => state.related !== null && state.related.has(id));
+  const lit = usePlanStore((state) => state.related?.has(id) === true);
   const room = Math.abs(targetX - sourceX) + Math.abs(targetY - sourceY);
-  const legible = zoom >= NOTE_ZOOM && room * zoom >= NOTE_ROOM;
+  // A yes or no rather than the zoom itself: every step of a zoom would
+  // otherwise draw every line again, when only the few crossing the threshold change.
+  const legible = useStore(
+    (state) => state.transform[2] >= NOTE_ZOOM && room * state.transform[2] >= NOTE_ROOM,
+  );
   const { screenToFlowPosition } = useReactFlow();
   // The shape while it is being dragged. The document hears once, at the end —
   // the same bargain as a node's position and a note's.
@@ -160,16 +190,9 @@ function Line({
    * component re-rendered for ever and the canvas drew nothing at all. The
    * gate's first section said so: `nodes render  0 nodes`.
    */
-  const alongside = usePlanStore(
-    (state) => state.edges.filter((other) => other.source === edgeData?.from).length,
-  );
-  const amongThem = usePlanStore((state) =>
-    state.edges
-      .filter((other) => other.source === edgeData?.from)
-      .map((other) => other.id)
-      .sort()
-      .indexOf(id),
-  );
+  const from = edgeData?.from;
+  const alongside = usePlanStore((state) => leaving(state.edges, from).length);
+  const amongThem = usePlanStore((state) => leaving(state.edges, from).indexOf(id));
   const corridor = { of: Math.max(1, alongside), index: Math.max(0, amongThem) };
 
   const selectEdge = usePlanStore((state) => state.selectEdge);
@@ -208,7 +231,7 @@ function Line({
       <BaseEdge
         id={id}
         path={path}
-        className={cn(dimmed && 'plan-dim')}
+        className={cn('plan-dimmable', lit && 'plan-kin')}
         style={{
           // Accent still wins: "you are here" outranks what the line reports.
           stroke:
@@ -338,7 +361,8 @@ function Line({
             className={
               cn(
                 'pointer-events-auto absolute cursor-pointer truncate rounded-sm border border-rule-strong',
-                dimmed && 'plan-dim',
+                'plan-dimmable',
+                lit && 'plan-kin',
                 // Pointing at a line is asking what it carries, so it stops
                 // being an excerpt.
                 lit ? 'max-w-none border-accent text-ink' : 'max-w-52',

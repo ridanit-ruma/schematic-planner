@@ -140,6 +140,10 @@ export function usePlanDocument(
     const bound = createPlanStore(doc);
     const awareness = provider.awareness;
 
+    // What was last put in the store, as text, so an unchanged part keeps its
+    // old value and nothing that reads it draws again.
+    const said = { peers: '', self: '', remoteDrag: '', reading: '' };
+
     const readPeers = (): void => {
       if (awareness === null) return;
       const peers: Presence[] = [];
@@ -150,7 +154,11 @@ export function usePlanDocument(
 
       for (const [clientId, state] of awareness.getStates()) {
         if (clientId === awareness.clientID) {
-          mine = (state as { presence?: Presence }).presence ?? null;
+          const own = (state as { presence?: Presence }).presence;
+          // Only who this is. Where its own pointer and drag are is published
+          // for everyone else, and read here it changed the store every frame
+          // the pointer moved: the whole canvas drew again for nothing.
+          mine = own === undefined ? null : { ...own, cursor: null, dragging: {} };
           continue;
         }
         // The server publishes a walk on this channel and nothing else, so an
@@ -165,7 +173,15 @@ export function usePlanDocument(
           remoteDrag[slug] = position;
         }
       }
-      bound.store.setState({ peers, self: mine, remoteDrag, reading });
+      const next = { peers, self: mine, remoteDrag, reading };
+      const changed: Partial<typeof next> = {};
+      for (const key of Object.keys(said) as (keyof typeof said)[]) {
+        const text = JSON.stringify(next[key]);
+        if (text === said[key]) continue;
+        said[key] = text;
+        Object.assign(changed, { [key]: next[key] });
+      }
+      if (Object.keys(changed).length > 0) bound.store.setState(changed);
     };
 
     awareness?.setLocalStateField('presence', {
