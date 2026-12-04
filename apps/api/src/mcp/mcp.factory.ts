@@ -36,6 +36,7 @@ import {
   renderVocabulary,
   type Found,
 } from './render.js';
+import { chartProblem, textChartProblem } from './chart-check.js';
 import { checkVocabulary } from './vocabulary-check.js';
 import {
   applyOpsShape,
@@ -603,6 +604,9 @@ export class McpFactory {
               ? null
               : chooseFolder(await this.folders.list(identity.userId, projectId), folder).id;
 
+          const badChart =
+            document === undefined ? null : textChartProblem(document, 'the document');
+          if (badChart !== null) return failure(badChart);
           const doc = await this.plans.create(
             identity.userId,
             projectId,
@@ -880,6 +884,8 @@ export class McpFactory {
           // nothing an agent could put in an author field that is worth
           // trusting, and the server already knows whose key this is.
           const signed = signComments(planOpsSchema.parse(ops), agentAuthor(identity.name));
+          const badChart = chartProblem(signed);
+          if (badChart !== null) return failure(badChart);
           // Kinds and statuses are the project's words, so they are checked
           // against the project before anything is written.
           const [before, vocabulary] = await Promise.all([

@@ -5,6 +5,7 @@ import {
   slugSchema,
   vocabularyValueSchema,
 } from '@schematic/schema';
+import { CHART_GRAMMAR } from '@schematic/charts';
 import { z } from 'zod';
 
 /**
@@ -116,7 +117,8 @@ export const createPlanShape = {
     .max(DOCUMENT_MAX)
     .optional()
     .describe(
-      "A document's opening Markdown. Link to a diagram's node with [Title](/plan/<id>?node=<slug>)",
+      "A document's opening Markdown. Link to a diagram's node with [Title](/plan/<id>?node=<slug>). " +
+        'Charts, diagrams, math and embedded plans are written as in set_document',
     ),
   sourceSpecIds: z
     .array(z.string().min(1))
@@ -245,7 +247,14 @@ const agentNodePatchSchema = z.object({
         'decision, note (not work), group (a box around others). New nodes are task',
     ),
   title: z.string().min(1).max(200).optional(),
-  body: z.string().max(100_000).optional(),
+  body: z
+    .string()
+    .max(100_000)
+    .optional()
+    .describe(
+      'Markdown. It may hold ```chart, ```mermaid, $$math$$ and ![Title](/plan/<id>) embeds, as ' +
+        'set_document describes',
+    ),
   status: vocabularyValueSchema
     .optional()
     .describe(
@@ -335,7 +344,13 @@ export const agentOpSchema = z.discriminatedUnion('op', [
     .object({ op: z.literal('set_document'), markdown: z.string().max(DOCUMENT_MAX) })
     .describe(
       "A document plan's whole text, as Markdown. Only what differs is changed, so a person " +
-        'typing elsewhere in it keeps their words. The only op a document takes besides set_plan',
+        'typing elsewhere in it keeps their words. The only op a document takes besides set_plan.\n\n' +
+        'Beyond plain Markdown it draws: a ```mermaid fence as a diagram (flowchart, sequence, ' +
+        'gantt, timeline, mindmap, quadrantChart, sankey-beta, xychart-beta …); $$…$$ as math, ' +
+        'inline in a line or as a block on its own lines (a single $ is text, so prices are ' +
+        'safe); ![Title](/plan/<id>) on a line of its own as that plan, embedded and live; and ' +
+        'a ```chart fence as a chart, drawn in when a reader scrolls to it. ' +
+        CHART_GRAMMAR,
     ),
 ]);
 
