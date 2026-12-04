@@ -114,10 +114,10 @@ export function DocumentPage({
                 className="document-editor"
                 onUpload={async (file) => attachmentContent((await upload([file]))[0]!)}
                 onError={setError}
-                findNodes={
+                findLinks={
                   words.plan === null
                     ? undefined
-                    : (query) => plans.findNodes(words.plan!.project.id, query)
+                    : (query) => plans.findLinks(words.plan!.project.id, query)
                 }
               />
             </article>

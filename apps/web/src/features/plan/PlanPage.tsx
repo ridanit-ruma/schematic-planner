@@ -448,6 +448,11 @@ function PlanWorkspace({
             onClose={() => select(null)}
             onUpload={uploadOne}
             onError={setError}
+            findLinks={
+              words.plan === null
+                ? undefined
+                : (query) => plans.findLinks(words.plan!.project.id, query)
+            }
             words={words}
           />
         ) : selectedEdgeData !== null ? (
