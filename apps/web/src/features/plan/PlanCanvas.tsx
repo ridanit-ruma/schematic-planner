@@ -1459,6 +1459,18 @@ export function PlanCanvas({
       onPointerUp={() => {
         keptSelection.current = null;
       }}
+      onMouseDown={(event) => {
+        // React Flow will not pan from a line — it marks every one `nopan`,
+        // whatever that class is called — so on a locked canvas, where a drag
+        // only ever moves the view, one that happened to start on a line
+        // moved nothing. Handed to the pane, it pans; a click without a drag
+        // still reaches the line.
+        if (!readOnly || event.button !== 0) return;
+        if (!(event.target instanceof Element) || event.target.closest('.react-flow__edge') === null) return;
+        wrapper.current
+          ?.querySelector('.react-flow__pane')
+          ?.dispatchEvent(new MouseEvent('mousedown', event.nativeEvent));
+      }}
     >
       <EdgeMarkers />
       <ReadingBanner store={store} />
