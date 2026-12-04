@@ -119,8 +119,9 @@ export default function Terms() {
 
         <h2>문의</h2>
         <p>
-          질문, 불만 제기, 삭제 요청은 <Link href={ISSUES}>GitHub Issues</Link>에서 받습니다. 아직
-          다른 창구는 없습니다.
+          질문, 불만 제기, 삭제 요청은{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>{' '}
+          또는 <Link href={ISSUES}>GitHub Issues</Link>에서 받습니다.
         </p>
       </Prose>
     </>

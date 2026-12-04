@@ -2,7 +2,7 @@ import type { Dictionary } from './en';
 
 export const ko: Dictionary = {
   site: {
-    tagline: '한계 없는 계획.',
+    tagline: '한계 없는 계획 작성.',
     ogAlt: '캔버스에 그린 카페 창업 플랜',
   },
   nav: {
@@ -14,7 +14,6 @@ export const ko: Dictionary = {
   },
   footer: {
     about: '무엇이든 2D로 계획합니다. 그림으로, 글로, 링크로, 사람과 에이전트가 함께.',
-    status: '프리알파 단계입니다. 오픈 소스이며, 아직 이메일은 보내지 않습니다.',
     product: '제품',
     connectAgent: '에이전트 연결',
     source: '소스',
@@ -24,6 +23,5 @@ export const ko: Dictionary = {
     legal: '법적 고지',
     terms: '이용약관',
     privacy: '개인정보 처리방침',
-    closing: 'AGPL-3.0. 직접 호스팅하면 플랜은 내 컴퓨터를 떠나지 않습니다.',
   },
 };

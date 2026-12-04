@@ -12,7 +12,7 @@ export const meta: PageMeta = {
 
 const copy: HomeCopy = {
   headline: 'Planning without limits.',
-  lede: 'Schematic Planner is a planner in two dimensions. Draw the plan, write it out, link every part to every other, and keep going as far as it needs to go — a weekend away or a company launch.',
+  lede: 'Schematic Planner is a planner in two dimensions. A weekend trip, a move, a wedding, a thesis, an app launch, a new company: plan any of it. Draw it, write it, link every part to every other, and take it as wide and as deep as the plan needs.',
   start: 'Start a plan',
   guide: 'Read the guide',
   heroAlt:
@@ -47,7 +47,7 @@ const copy: HomeCopy = {
       ],
     },
     {
-      title: 'One plan, every view',
+      title: 'One plan, five ways to see it',
       body: [
         'The same plan reads as a canvas, a table, a board by status, a timeline by date, or a matrix. Nothing is copied: move a card on the board and the canvas has moved with it.',
       ],
@@ -57,7 +57,7 @@ const copy: HomeCopy = {
       },
     },
     {
-      title: 'Together, live',
+      title: 'Real-time collaboration',
       body: [
         "Several people edit one plan at once and watch each other's changes arrive. Every change is kept, so an earlier version is always there to go back to.",
         <>
@@ -69,10 +69,9 @@ const copy: HomeCopy = {
       ],
     },
     {
-      title: 'Yours',
+      title: 'Open source, run it yourself',
       body: [
-        'Open source under AGPL-3.0, and runs on your own server with Node and Postgres. Take any plan out at any time as Markdown files and an Obsidian Canvas.',
-        'Pre-alpha, and worth saying plainly: everything above works today, but no email is sent yet, so an invitation is a link you pass along yourself.',
+        'An AGPL-3.0 open source project that anyone can install and run themselves. Every feature schematic-planner.com offers works the same, and all your data stays in your own storage.',
       ],
     },
   ],

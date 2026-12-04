@@ -4,9 +4,10 @@
 
 **Planning without limits.**
 
-A planner in two dimensions. Draw the plan, write it out, link every part to every
-other, and keep going as far as it needs to go — with people and AI agents in the same
-plan at once.
+A planner in two dimensions. A weekend trip, a move, a wedding, a thesis, an app
+launch, a new company: plan any of it. Draw it, write it, link every part to every
+other, and take it as wide and as deep as the plan needs — with people and AI agents
+in the same plan at once.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange.svg)](#project-status)
@@ -56,12 +57,12 @@ Schematic Planner puts all of that in one place, without a ceiling:
   drop straight in.
 - **Everything links.** `[[` links to any plan or any node in one, from a node or a
   document; Ctrl/⌘-click follows it.
-- **One plan, every view.** Canvas, table, board, timeline and matrix are views of the
+- **One plan, five ways to see it.** Canvas, table, board, timeline and matrix are views of the
   same document, not copies.
-- **Together, live.** Real-time co-editing, kept history, and AI agents as peer clients
+- **Real-time collaboration.** Real-time co-editing, kept history, and AI agents as peer clients
   over MCP, writing through the same door a person does.
-- **Yours.** AGPL-3.0, self-hostable on Node and Postgres, and any plan exports to a
-  Markdown tree plus an Obsidian Canvas that needs nothing from this service to open.
+- **Open source, run it yourself.** AGPL-3.0. A self-hosted instance has every feature
+  schematic-planner.com has, and keeps all its data in your own storage.
 
 <img src="./.github/media/document.png" alt="A document in the same project: a table of drinks and prices, a checklist, and links to cards on the diagram" width="900">
 

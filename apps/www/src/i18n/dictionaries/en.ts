@@ -14,7 +14,6 @@ export const en = {
   footer: {
     about:
       'Plan anything in two dimensions: draw it, write it, link it, with people and agents alike.',
-    status: 'Pre-alpha. Open source, and no email is sent yet.',
     product: 'Product',
     connectAgent: 'Connect an agent',
     source: 'Source',
@@ -24,7 +23,6 @@ export const en = {
     legal: 'Legal',
     terms: 'Terms',
     privacy: 'Privacy',
-    closing: 'AGPL-3.0. Run it yourself — the plans stay on your own machine.',
   },
 };
 

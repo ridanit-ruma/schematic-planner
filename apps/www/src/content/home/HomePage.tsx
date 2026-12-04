@@ -36,6 +36,8 @@ export function HomePage({ locale, copy }: { locale: Locale; copy: HomeCopy }) {
       <section className="mx-auto max-w-5xl px-5 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
         <h1 className="max-w-[18ch] text-2xl leading-[1.12] font-semibold tracking-[-0.035em] text-ink sm:text-3xl">
           {copy.headline}
+          <br />
+          Schematic Planner
         </h1>
         <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-ink-muted">{copy.lede}</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">

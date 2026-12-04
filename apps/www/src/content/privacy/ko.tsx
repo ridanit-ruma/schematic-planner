@@ -104,7 +104,9 @@ export default function Privacy() {
 
         <h2>문의</h2>
         <p>
-          질문과 요청은 <Link href={ISSUES}>GitHub Issues</Link>에서 받습니다.
+          질문과 요청은{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>{' '}
+          또는 <Link href={ISSUES}>GitHub Issues</Link>에서 받습니다.
         </p>
       </Prose>
     </>

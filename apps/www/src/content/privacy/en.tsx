@@ -99,7 +99,9 @@ export default function Privacy() {
 
         <h2>Contact</h2>
         <p>
-          Questions and requests go to <Link href={ISSUES}>GitHub Issues</Link>.
+          Questions and requests go to{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link> or{' '}
+          <Link href={ISSUES}>GitHub Issues</Link>.
         </p>
       </Prose>
     </>
