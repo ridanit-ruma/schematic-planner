@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const registerSchema = z.object({
   email: z.string().email().max(320),
   name: z.string().min(1).max(80),
-  password: z.string().min(10).max(200),
+  password: z.string().min(8).max(20),
   /** Only looked at when the instance is holding registration behind a code. */
   inviteCode: z.string().max(200).optional(),
 });
@@ -22,7 +22,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
-  newPassword: z.string().min(10).max(200),
+  newPassword: z.string().min(8).max(20),
 });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 

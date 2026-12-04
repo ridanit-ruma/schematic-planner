@@ -13,7 +13,7 @@ export const auth = {
   name: 'Name',
   email: 'Email',
   password: 'Password',
-  passwordHint: 'At least 10 characters.',
+  passwordHint: '8 to 20 characters.',
   invitation: {
     label: 'Invitation',
     byInvitation: 'Sign-up here is by invitation. Ask whoever runs this instance for a link.',

@@ -148,7 +148,8 @@ export function AuthPage({ mode }: { mode: 'sign-in' | 'sign-up' }) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                minLength={mode === 'sign-up' ? 10 : undefined}
+                minLength={mode === 'sign-up' ? 8 : undefined}
+                maxLength={mode === 'sign-up' ? 20 : undefined}
               />
             )}
           </Field>

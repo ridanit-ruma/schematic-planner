@@ -14,7 +14,7 @@ export const auth: Messages['auth'] = {
   name: '이름',
   email: '이메일',
   password: '비밀번호',
-  passwordHint: '10자 이상 입력하세요.',
+  passwordHint: '8~20자로 입력하세요.',
   invitation: {
     label: '초대',
     byInvitation:
