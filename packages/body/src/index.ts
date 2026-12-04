@@ -5,6 +5,8 @@ export {
   RawMarkdown,
   MathInline,
   MathBlock,
+  CodeBlock,
+  Image,
   CALLOUT_VARIANTS,
   type CalloutVariant,
 } from './schema.js';
@@ -22,3 +24,4 @@ export type { StarterKitOptions } from '@tiptap/starter-kit';
 export type { TableOptions } from '@tiptap/extension-table';
 export type { TaskListOptions } from '@tiptap/extension-list';
 export type { DetailsOptions } from '@tiptap/extension-details';
+export type { CodeBlockOptions } from '@tiptap/extension-code-block';

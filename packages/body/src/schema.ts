@@ -1,5 +1,6 @@
 import { getSchema, mergeAttributes, Node, type AnyExtension } from '@tiptap/core';
 import { Code } from '@tiptap/extension-code';
+import { CodeBlock } from '@tiptap/extension-code-block';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
@@ -208,7 +209,10 @@ const HeaderCell = TableHeader.extend({ content: 'paragraph' });
  */
 export function bodyExtensions(
   overrides: Partial<
-    Record<'callout' | 'rawMarkdown' | 'details' | 'mathInline' | 'mathBlock', AnyExtension>
+    Record<
+      'callout' | 'rawMarkdown' | 'details' | 'mathInline' | 'mathBlock' | 'codeBlock' | 'image',
+      AnyExtension
+    >
   > = {},
 ): AnyExtension[] {
   return [
@@ -216,6 +220,8 @@ export function bodyExtensions(
       // No Markdown form, so it would be lost on the first export.
       underline: false,
       code: false,
+      // Added below instead, so the browser can draw ```chart and ```mermaid.
+      codeBlock: false,
       // Collaboration brings its own history, and a trailing paragraph written
       // on open would be a write every viewer makes just by looking.
       undoRedo: false,
@@ -224,6 +230,7 @@ export function bodyExtensions(
       heading: { levels: [1, 2, 3, 4, 5, 6] },
     }),
     CodeInLinks,
+    overrides.codeBlock ?? CodeBlock,
     TaskList,
     TaskItem.configure({ nested: true }),
     Table.configure({ resizable: false }),
@@ -236,7 +243,7 @@ export function bodyExtensions(
     DetailsContent,
     overrides.callout ?? Callout,
     overrides.rawMarkdown ?? RawMarkdown,
-    Image,
+    overrides.image ?? Image,
     overrides.mathInline ?? MathInline,
     overrides.mathBlock ?? MathBlock,
   ];
@@ -244,3 +251,5 @@ export function bodyExtensions(
 
 /** The schema of a body, for code that has no editor. */
 export const bodySchema: Schema = getSchema(bodyExtensions());
+
+export { CodeBlock };

@@ -33,6 +33,7 @@
   "dependencies": {
     "@tiptap/core": "catalog:",
     "@tiptap/extension-code": "catalog:",
+    "@tiptap/extension-code-block": "catalog:",
     "@tiptap/extension-details": "catalog:",
     "@tiptap/extension-list": "catalog:",
     "@tiptap/extension-table": "catalog:",

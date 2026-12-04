@@ -60,6 +60,9 @@ catalogs:
     '@tiptap/extension-code':
       specifier: ^3.31.3
       version: 3.31.3
+    '@tiptap/extension-code-block':
+      specifier: ^3.31.3
+      version: 3.31.3
     '@tiptap/extension-collaboration':
       specifier: ^3.31.3
       version: 3.31.3
@@ -614,6 +617,9 @@ importers:
       '@tiptap/extension-code':
         specifier: 'catalog:'
         version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))
+      '@tiptap/extension-code-block':
+        specifier: 'catalog:'
+        version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/pm@3.31.3)
       '@tiptap/extension-details':
         specifier: 'catalog:'
         version: 3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3))(@tiptap/extension-text-style@3.31.3(@tiptap/core@3.31.3(@tiptap/pm@3.31.3)))(@tiptap/pm@3.31.3)
