@@ -49,13 +49,30 @@ model User {
   invitedVia     SignupInvite?  @relation("SignupInviteUsed", fields: [invitedViaId], references: [id], onDelete: SetNull)
   invitedViaId   String?
 
-  /// How many bytes of attachments this account may hold. Null is the
-  /// instance's default (STORAGE_DEFAULT_LIMIT_BYTES); billing, when it exists,
-  /// sets this and nothing else.
+  /// How many bytes everything in the workspaces this account owns may take.
+  /// An override of the tier's limit; null uses the tier.
   storageLimitBytes BigInt?
   attachments       Attachment[]
+  /// Which tier's limit applies when there is no override above. Null is the
+  /// default tier.
+  storageTier       StorageTier? @relation(fields: [storageTierId], references: [id], onDelete: SetNull)
+  storageTierId     String?
 
   @@index([invitedViaId])
+  @@index([storageTierId])
+}
+
+/// A named storage limit accounts are put in, set by the instance owner. Billing,
+/// when it exists, moves an account between tiers. Exactly one is the default,
+/// which every account without a tier uses.
+model StorageTier {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  limitBytes BigInt
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  users User[]
 }
 
 model OAuthIdentity {
