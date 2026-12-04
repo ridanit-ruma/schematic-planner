@@ -5,7 +5,7 @@ import { PAGE_PATHS, type Page } from '@/content';
 import { DICTIONARIES, type Dictionary } from '@/i18n/dictionaries';
 import { LOCALE_NAMES, LOCALES, localePath, type Locale } from '@/i18n/locales';
 import { appUrl } from '@/lib/app-url';
-import { REPO_URL } from '@/lib/links';
+import { CONTACT_EMAIL, REPO_URL } from '@/lib/links';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Mark } from './Mark';
 
@@ -90,7 +90,12 @@ function SiteFooter({ t, path }: { t: Dictionary; path: (to: string) => string }
             <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-ink-muted">
               {t.footer.about}
             </p>
-            <p className="mt-3 text-xs text-ink-faint">{t.footer.status}</p>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="mt-3 inline-block text-sm text-ink-muted transition-colors hover:text-ink"
+            >
+              {CONTACT_EMAIL}
+            </a>
           </div>
 
           <FooterColumn title={t.footer.product}>
@@ -122,7 +127,9 @@ function SiteFooter({ t, path }: { t: Dictionary; path: (to: string) => string }
           </FooterColumn>
         </div>
 
-        <p className="mt-10 border-t border-rule pt-6 text-xs text-ink-faint">{t.footer.closing}</p>
+        <p className="mt-10 border-t border-rule pt-6 text-xs text-ink-faint">
+          Copyright © 2026 Mangi Jang · AGPL-3.0 Open Source Project
+        </p>
       </div>
     </footer>
   );

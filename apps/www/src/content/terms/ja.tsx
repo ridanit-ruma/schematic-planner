@@ -100,8 +100,9 @@ export default function TermsJa() {
 
         <h2>お問い合わせ</h2>
         <p>
-          質問、苦情、削除の依頼は <Link href={ISSUES}>GitHub Issues</Link>{' '}
-          で受け付けています。現時点でほかの窓口はありません。
+          質問、苦情、削除の依頼は{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>{' '}
+          または <Link href={ISSUES}>GitHub Issues</Link> で受け付けています。
         </p>
       </Prose>
     </>

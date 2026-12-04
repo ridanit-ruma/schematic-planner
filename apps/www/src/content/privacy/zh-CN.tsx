@@ -89,7 +89,9 @@ export default function Privacy() {
 
         <h2>联系方式</h2>
         <p>
-          问题和请求请提交至 <Link href={ISSUES}>GitHub Issues</Link>。
+          问题和请求请发送至{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>
+          ，或提交至 <Link href={ISSUES}>GitHub Issues</Link>。
         </p>
       </Prose>
     </>

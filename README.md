@@ -2,15 +2,17 @@
 
 # Schematic Planner
 
-**Plan in the browser. Own the output.**
+**Planning without limits.**
 
-Turn a software idea into a visual plan graph — features, tasks and decisions on a
-canvas — then take it with you as a plain Markdown tree and an Obsidian Canvas file.
+A planner in two dimensions. A weekend trip, a move, a wedding, a thesis, an app
+launch, a new company: plan any of it. Draw it, write it, link every part to every
+other, and take it as wide and as deep as the plan needs — with people and AI agents
+in the same plan at once.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange.svg)](#project-status)
 
-<img src="./.github/media/canvas.png" alt="A plan on the canvas: two labelled containers holding nodes with status rails, joined by dependency arrows on a drafting grid" width="900">
+<img src="./.github/media/canvas.png" alt="A plan for opening a café on the canvas: boxes for the space, the menu, the people and the launch, joined by lines, with a question left on one card" width="900">
 
 </div>
 
@@ -40,32 +42,39 @@ canvas — then take it with you as a plain Markdown tree and an Obsidian Canvas
 
 ## What this is
 
-AI coding agents are good at writing code and good at writing plans. They are bad at
-holding a plan still. Ask one to build a feature and it will happily produce a
-plausible task list, lose half of it three messages later, and reinvent the
-architecture on the next run.
+Most planning tools make you choose a shape before you start: a list, a board, a
+whiteboard, a page. Real plans do not stay in one shape. A café opening is a map of
+what waits on what, a page of menu notes, a budget table, a supplier run — and they
+all refer to each other.
 
-Schematic Planner is the step _before_ the code. It gives a plan a **shape** — a graph
-of features, tasks and decisions laid out on a coordinate plane — so that both the
-human and the agent are looking at the same artifact. When the shape is agreed, the
-plan leaves as files you can commit next to your source.
+Schematic Planner puts all of that in one place, without a ceiling:
 
-Two properties define the product:
+- **As wide and as deep as the plan.** An endless canvas, boxes inside boxes, plans in
+  projects and folders. You declare what belongs where and what waits on what; the
+  server lays it out, and anything you place by hand stays put.
+- **Draw it, or write it.** A plan is a diagram of parts and lines or a Markdown
+  document, and every node of a diagram has its own block document. Photos and files
+  drop straight in.
+- **Everything links.** `[[` links to any plan or any node in one, from a node or a
+  document; Ctrl/⌘-click follows it.
+- **One plan, five ways to see it.** Canvas, table, board, timeline and matrix are views of the
+  same document, not copies.
+- **Real-time collaboration.** Real-time co-editing, kept history, and AI agents as peer clients
+  over MCP, writing through the same door a person does.
+- **Open source, run it yourself.** AGPL-3.0. A self-hosted instance has every feature
+  schematic-planner.com has, and keeps all its data in your own storage.
 
-1. **The output is yours.** Every plan exports to a directory tree of Markdown files
-   plus an Obsidian Canvas, in a single zip. Nothing about the format needs this
-   service to be readable. If we disappear, your plans still open.
-2. **The whole server is yours if you want it.** The stack is AGPL-3.0 and runs from
-   one Docker Compose file. No proprietary auth service, no managed-only dependency.
+<img src="./.github/media/document.png" alt="A document in the same project: a table of drinks and prices, a checklist, and links to cards on the diagram" width="900">
 
 ## Who it is for
 
-| Audience                                          | What they get                                                                  |
-| ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Solo developers doing AI-assisted ("vibe") coding | A durable plan an agent can read on every run instead of re-deriving it        |
-| Small product teams                               | A shared canvas for scoping, with real-time co-editing and share links         |
-| Obsidian / plain-text users                       | Plans that land in the vault as Markdown and Canvas, not in someone's database |
-| Companies with source-code policies               | A self-hostable instance behind their own network boundary                     |
+| Audience                         | What they get                                                              |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| Anyone with something to plan    | One place for the map, the notes and the checklists, linked to each other  |
+| People who plan with an AI agent | A plan the agent reads and draws in, the same one the person is looking at |
+| Small teams                      | A shared canvas with real-time co-editing, comments and share links        |
+| Plain-text and Obsidian users    | Plans that leave as Markdown and Canvas files whenever they want them      |
+| Organisations with data policies | A self-hostable instance behind their own network boundary                 |
 
 ## How it works
 

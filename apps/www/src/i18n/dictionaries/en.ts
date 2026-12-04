@@ -1,8 +1,8 @@
 /** The words around every page — the header, the footer, the site's name in a card. */
 export const en = {
   site: {
-    tagline: 'Plan in the browser. Own the output.',
-    ogAlt: 'A plan on the canvas',
+    tagline: 'Planning without limits.',
+    ogAlt: 'A plan for opening a café, on the canvas',
   },
   nav: {
     guide: 'Guide',
@@ -12,8 +12,8 @@ export const en = {
     language: 'Language',
   },
   footer: {
-    about: 'Draw how a system works, edit it with your agent, and take the Markdown with you.',
-    status: 'Pre-alpha. Self-hosted, and no email is ever sent.',
+    about:
+      'Plan anything in two dimensions: draw it, write it, link it, with people and agents alike.',
     product: 'Product',
     connectAgent: 'Connect an agent',
     source: 'Source',
@@ -23,7 +23,6 @@ export const en = {
     legal: 'Legal',
     terms: 'Terms',
     privacy: 'Privacy',
-    closing: 'AGPL-3.0. Run it yourself — the plans stay on your own machine.',
   },
 };
 

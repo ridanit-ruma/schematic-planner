@@ -98,7 +98,9 @@ export default function PrivacyJa() {
 
         <h2>お問い合わせ</h2>
         <p>
-          質問や依頼は <Link href={ISSUES}>GitHub Issues</Link> で受け付けています。
+          質問や依頼は{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>{' '}
+          または <Link href={ISSUES}>GitHub Issues</Link> で受け付けています。
         </p>
       </Prose>
     </>

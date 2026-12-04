@@ -115,8 +115,9 @@ export default function Terms() {
 
         <h2>Contact</h2>
         <p>
-          Questions, complaints and deletion requests go to <Link href={ISSUES}>GitHub Issues</Link>
-          . There is no other channel yet.
+          Questions, complaints and deletion requests go to{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link> or{' '}
+          <Link href={ISSUES}>GitHub Issues</Link>.
         </p>
       </Prose>
     </>

@@ -91,8 +91,9 @@ export default function Terms() {
 
         <h2>聯絡方式</h2>
         <p>
-          問題、申訴和刪除要求，請提交至 <Link href={ISSUES}>GitHub Issues</Link>
-          。目前沒有其他管道。
+          問題、申訴和刪除要求，請寄至{' '}
+          <Link href="mailto:contact@schematic-planner.com">contact@schematic-planner.com</Link>
+          ，或提交至 <Link href={ISSUES}>GitHub Issues</Link>。
         </p>
       </Prose>
     </>
