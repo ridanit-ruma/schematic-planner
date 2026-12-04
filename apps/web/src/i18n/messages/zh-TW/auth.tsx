@@ -14,7 +14,7 @@ export const auth: Messages['auth'] = {
   name: '姓名',
   email: '電子郵件',
   password: '密碼',
-  passwordHint: '至少 10 個字元。',
+  passwordHint: '8 到 20 個字元。',
   invitation: {
     label: '邀請',
     byInvitation: '這裡需要受邀才能註冊。請向這個站台的管理者索取邀請連結。',

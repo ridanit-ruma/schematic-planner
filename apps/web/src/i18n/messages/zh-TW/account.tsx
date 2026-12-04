@@ -73,7 +73,7 @@ export const account: Messages['account'] = {
     body: '變更密碼會登出其他所有工作階段。如果你是因為懷疑密碼外洩而變更，這正是用意所在。',
     current: '目前的密碼',
     new: '新密碼',
-    newHint: '至少 10 個字元。',
+    newHint: '8 到 20 個字元。',
     changed: '密碼已變更',
     change: '變更密碼',
   },

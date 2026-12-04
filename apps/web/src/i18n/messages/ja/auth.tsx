@@ -14,7 +14,7 @@ export const auth: Messages['auth'] = {
   name: '名前',
   email: 'メールアドレス',
   password: 'パスワード',
-  passwordHint: '10文字以上。',
+  passwordHint: '8〜20文字。',
   invitation: {
     label: '招待',
     byInvitation:

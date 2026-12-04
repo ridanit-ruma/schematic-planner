@@ -75,7 +75,7 @@ export const account: Messages['account'] = {
     body: '変更すると、ほかのすべてのセッションからログアウトします。漏えいが心配で変更する場合は、まさにそのための仕組みです。',
     current: '現在のパスワード',
     new: '新しいパスワード',
-    newHint: '10文字以上。',
+    newHint: '8〜20文字。',
     changed: 'パスワードを変更しました',
     change: 'パスワードを変更',
   },

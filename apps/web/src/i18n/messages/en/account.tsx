@@ -72,7 +72,7 @@ export const account = {
     body: 'Changing it signs out every other session. If you are changing it because you think it leaked, that is the point.',
     current: 'Current password',
     new: 'New password',
-    newHint: 'At least 10 characters.',
+    newHint: '8 to 20 characters.',
     changed: 'Password changed',
     change: 'Change password',
   },

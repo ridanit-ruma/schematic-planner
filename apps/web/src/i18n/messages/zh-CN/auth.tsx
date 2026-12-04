@@ -14,7 +14,7 @@ export const auth: Messages['auth'] = {
   name: '名称',
   email: '邮箱',
   password: '密码',
-  passwordHint: '至少 10 个字符。',
+  passwordHint: '8 到 20 个字符。',
   invitation: {
     label: '邀请',
     byInvitation: '此处仅限受邀注册。请向此实例的管理者索取邀请链接。',

@@ -53,7 +53,7 @@ function stats(label, samples, sizes) {
 
 async function main() {
   // One account per scratch database: after the first, sign-up is by invitation.
-  const credentials = { email: 'bench@example.invalid', password: 'correct-horse-battery' };
+  const credentials = { email: 'bench@example.invalid', password: 'correct-horse-staple' };
   const { accessToken: token } = await call('/auth/login', {
     method: 'POST',
     body: credentials,

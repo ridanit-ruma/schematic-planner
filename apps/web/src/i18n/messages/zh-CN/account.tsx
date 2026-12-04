@@ -73,7 +73,7 @@ export const account: Messages['account'] = {
     body: '修改密码会让其他所有会话退出登录。如果你是担心密码泄露才修改的，这正是用意所在。',
     current: '当前密码',
     new: '新密码',
-    newHint: '至少 10 个字符。',
+    newHint: '8 到 20 个字符。',
     changed: '密码已修改',
     change: '修改密码',
   },

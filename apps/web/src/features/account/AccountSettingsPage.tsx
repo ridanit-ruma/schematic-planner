@@ -280,7 +280,8 @@ export function AccountSettingsPage() {
                 id={id}
                 type="password"
                 autoComplete="new-password"
-                minLength={10}
+                minLength={8}
+                maxLength={20}
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
               />

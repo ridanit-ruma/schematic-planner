@@ -54,7 +54,7 @@ async function main() {
   const email = `smoke-${Date.now()}@example.invalid`;
   let registered = await call('/auth/register', {
     method: 'POST',
-    body: { email, name: 'Smoke', password: 'correct-horse-battery', inviteCode: INVITE_CODE },
+    body: { email, name: 'Smoke', password: 'correct-horse-staple', inviteCode: INVITE_CODE },
   });
 
   if (registered.status === 429) {
@@ -65,7 +65,7 @@ async function main() {
     await wait(62_000);
     registered = await call('/auth/register', {
       method: 'POST',
-      body: { email, name: 'Smoke', password: 'correct-horse-battery', inviteCode: INVITE_CODE },
+      body: { email, name: 'Smoke', password: 'correct-horse-staple', inviteCode: INVITE_CODE },
     });
   }
   check(
@@ -82,7 +82,7 @@ async function main() {
       body: {
         email: `smoke-uninvited-${Date.now()}@example.invalid`,
         name: 'Uninvited',
-        password: 'correct-horse-battery',
+        password: 'correct-horse-staple',
       },
     });
     check(
@@ -674,7 +674,7 @@ async function main() {
     body: {
       email: otherEmail,
       name: 'Other',
-      password: 'correct-horse-battery',
+      password: 'correct-horse-staple',
       inviteCode: INVITE_CODE,
     },
   });
@@ -779,7 +779,7 @@ async function main() {
   const changed = await call('/auth/password', {
     method: 'POST',
     token,
-    body: { currentPassword: 'correct-horse-battery', newPassword: 'a-new-long-password' },
+    body: { currentPassword: 'correct-horse-staple', newPassword: 'a-new-long-password' },
   });
   check('change your password', changed.body.ok === true, `status ${changed.status}`);
 
@@ -802,7 +802,7 @@ async function main() {
     typeof reLogin.body.accessToken === 'string',
     `status ${reLogin.status}: ${reLogin.body.message ?? ''}`,
   );
-  const oldPassword = await signIn('correct-horse-battery');
+  const oldPassword = await signIn('correct-horse-staple');
   check('the old one does not', oldPassword.status === 401, `status ${oldPassword.status}`);
 
   section('rate limiting');
@@ -918,7 +918,7 @@ async function main() {
     body: {
       email: `smoke-nolink-${Date.now()}@example.invalid`,
       name: 'No link',
-      password: 'correct-horse-battery',
+      password: 'correct-horse-staple',
       inviteCode: 'not-an-invitation',
     },
   });
@@ -958,7 +958,7 @@ async function main() {
   };
 
   await tidy('the throwaway account', reLogin.body.accessToken, 'a-new-long-password');
-  await tidy('and the second one', other.body.accessToken, 'correct-horse-battery');
+  await tidy('and the second one', other.body.accessToken, 'correct-horse-staple');
 
   console.log(`\n${failures === 0 ? 'all checks passed' : `${failures} check(s) failed`}`);
   process.exit(failures === 0 ? 0 : 1);

@@ -75,7 +75,7 @@ export const account: Messages['account'] = {
     body: '비밀번호를 바꾸면 이 세션을 제외한 모든 세션에서 로그아웃됩니다. 유출이 의심될 때 비밀번호를 바꾸는 이유가 바로 이것입니다.',
     current: '현재 비밀번호',
     new: '새 비밀번호',
-    newHint: '10자 이상 입력하세요.',
+    newHint: '8~20자로 입력하세요.',
     changed: '비밀번호를 변경했습니다',
     change: '비밀번호 변경',
   },
