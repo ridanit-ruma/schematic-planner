@@ -434,7 +434,7 @@ function bars(ctx: Ctx): Layer[] {
     : values.flat();
   const fmt = valueFormat(ctx, horizontal ? 'x' : 'y', true);
   const domain = domainOf(ctx, horizontal ? 'x' : 'y', totals, true);
-  const probe = scaleLinear().domain(domain).nice();
+  const probe = scaleLinear().domain(domain).nice(5);
   const tickWidth = max(probe.ticks(5).map((t) => textWidth(fmt(t), FONT))) ?? 20;
   const categoryWidth = Math.min(160, (max(categories.map((c) => textWidth(c, FONT))) ?? 20) + 4);
   const legendH = legendHeight(ctx, series.map(label));
@@ -455,7 +455,7 @@ function bars(ctx: Ctx): Layer[] {
     .paddingInner(0.08);
   const value = scaleLinear()
     .domain(domain)
-    .nice()
+    .nice(5)
     .range(horizontal ? [frame.left, frame.right] : [frame.bottom, frame.top]);
   const base = value(Math.max(domain[0], Math.min(0, domain[1])));
   const step = stagger(categories.length, 90);
@@ -585,7 +585,9 @@ function xScale(ctx: Ctx, frame: Frame): XScale {
     const scale = scaleLinear()
       .domain(domainOf(ctx, 'x', values, false, ctx.spec.kind === 'scatter' ? 0.04 : 0))
       .range([frame.left, frame.right]);
-    if (ctx.spec.axis?.x?.min === undefined && ctx.spec.axis?.x?.max === undefined) scale.nice();
+    // A line runs edge to edge over its own range; only points want room around them.
+    const free = ctx.spec.axis?.x?.min === undefined && ctx.spec.axis?.x?.max === undefined;
+    if (ctx.spec.kind === 'scatter' && free) scale.nice(5);
     return {
       type: 'linear',
       scale,
@@ -655,7 +657,7 @@ function xAxis(ctx: Ctx, x: XScale, frame: Frame): Mark[] {
         text: fmt(tick),
         size: FONT,
         fill: ctx.theme.muted,
-        anchor: 'middle',
+        anchor: edgeAnchor(x.scale(tick), frame),
       });
     }
     return marks;
@@ -669,10 +671,17 @@ function xAxis(ctx: Ctx, x: XScale, frame: Frame): Mark[] {
       text: fmt(tick),
       size: FONT,
       fill: ctx.theme.muted,
-      anchor: 'middle',
+      anchor: edgeAnchor(x.scale(tick), frame),
     });
   }
   return marks;
+}
+
+/** A label at either end of the axis leans inward, clear of the value axis and the edge. */
+function edgeAnchor(at: number, frame: Frame): 'start' | 'middle' | 'end' {
+  if (at < frame.left + 16) return 'start';
+  if (at > frame.right - 16) return 'end';
+  return 'middle';
 }
 
 function lines(ctx: Ctx): Layer[] {
@@ -687,7 +696,7 @@ function lines(ctx: Ctx): Layer[] {
       );
   const fmt = valueFormat(ctx, 'y', true);
   const domain = domainOf(ctx, 'y', all, isArea);
-  const probe = scaleLinear().domain(domain).nice();
+  const probe = scaleLinear().domain(domain).nice(5);
   const tickWidth = max(probe.ticks(5).map((t) => textWidth(fmt(t), FONT))) ?? 20;
   const legendH = legendHeight(ctx, series.map(label));
   const frame: Frame = {
@@ -696,7 +705,7 @@ function lines(ctx: Ctx): Layer[] {
     top: ctx.top + (spec.axis?.y?.label ? 16 : 6),
     bottom: ctx.height - legendH - 20 - (spec.axis?.x?.label ? 14 : 0),
   };
-  const y = scaleLinear().domain(domain).nice().range([frame.bottom, frame.top]);
+  const y = scaleLinear().domain(domain).nice(5).range([frame.bottom, frame.top]);
   const x = xScale(ctx, frame);
   const rows = [...ctx.rows]
     .filter((row) => x.at(row) !== null)
@@ -813,7 +822,7 @@ function scatter(ctx: Ctx): Layer[] {
   const fmt = valueFormat(ctx, 'y', true);
   const domain = domainOf(ctx, 'y', ys, false, 0.06);
   const yScale = scaleLinear().domain(domain);
-  if (spec.axis?.y?.min === undefined && spec.axis?.y?.max === undefined) yScale.nice();
+  if (spec.axis?.y?.min === undefined && spec.axis?.y?.max === undefined) yScale.nice(5);
   const tickWidth = max(yScale.ticks(5).map((t) => textWidth(fmt(t), FONT))) ?? 20;
   const legendH = legendHeight(ctx, series.map(label));
   const frame: Frame = {
@@ -1088,14 +1097,14 @@ function histogram(ctx: Ctx): Layer[] {
   const [lo, hi] = extent(values) as [number | undefined, number | undefined];
   const domainX = scaleLinear()
     .domain([lo ?? 0, hi === lo ? (hi ?? 0) + 1 : (hi ?? 1)])
-    .nice();
+    .nice(5);
   const binner = bin()
     .domain(domainX.domain() as [number, number])
     .thresholds(spec.bins ?? Math.max(2, Math.ceil(Math.log2(Math.max(1, values.length)) + 1)));
   const buckets = binner(values);
   const fmtCount = numberFormat(undefined, ctx.locale, true);
   const top = max(buckets, (b) => b.length) ?? 1;
-  const y = scaleLinear().domain([0, top]).nice();
+  const y = scaleLinear().domain([0, top]).nice(5);
   const tickWidth = max(y.ticks(5).map((t) => textWidth(fmtCount(t), FONT))) ?? 20;
   const frame: Frame = {
     left: tickWidth + 10,

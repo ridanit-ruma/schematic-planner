@@ -98,6 +98,40 @@ export function withPlanDefaults(spec: ChartSpec): ChartSpec {
   return {
     ...spec,
     x: spec.x ?? 'name',
-    series: spec.series?.length ? spec.series : [{ key: 'count', label: spec.title ?? 'Count' }],
+    series: spec.series?.length ? spec.series : [{ key: 'count' }],
   };
+}
+
+/**
+ * The GFM pipe tables in a Markdown text, in order, as header and body cells.
+ * Enough for a chart to read `{"table": n}` where there is no editor to ask —
+ * the export, on the server.
+ */
+export function markdownTables(markdown: string): { header: string[]; body: string[][] }[] {
+  const lines = markdown.split('\n');
+  const tables: { header: string[]; body: string[][] }[] = [];
+  const cells = (line: string): string[] =>
+    line
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/(?<!\\)\|$/, '')
+      .split(/(?<!\\)\|/)
+      .map((cell) => cell.trim().replace(/\\\|/g, '|'));
+  let fenced = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (/^\s{0,3}(```|~~~)/.test(line)) fenced = !fenced;
+    if (fenced || !line.includes('|')) continue;
+    const delimiter = lines[i + 1] ?? '';
+    if (!/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(delimiter)) continue;
+    const table = { header: cells(line), body: [] as string[][] };
+    i += 2;
+    while (i < lines.length && (lines[i] ?? '').includes('|') && (lines[i] ?? '').trim() !== '') {
+      table.body.push(cells(lines[i] ?? ''));
+      i += 1;
+    }
+    i -= 1;
+    tables.push(table);
+  }
+  return tables;
 }

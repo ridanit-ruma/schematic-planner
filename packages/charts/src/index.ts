@@ -14,7 +14,14 @@ export {
   type Row,
   type TableSource,
 } from './spec.js';
-export { planCounts, tableRows, toNumber, withPlanDefaults, type PlanPart } from './data.js';
+export {
+  markdownTables,
+  planCounts,
+  tableRows,
+  toNumber,
+  withPlanDefaults,
+  type PlanPart,
+} from './data.js';
 export { fitText, numberFormat, textWidth } from './format.js';
 export {
   DARK_THEME,
