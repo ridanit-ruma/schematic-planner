@@ -12,6 +12,8 @@ export const plan: Messages['plan'] = {
     uploading: (count: number) =>
       count === 1 ? 'ファイルをアップロード中…' : `${count} 件のファイルをアップロード中…`,
     overQuota: '保存容量の上限を超えます。設定 → ストレージで空き容量を作ってください。',
+    overOwnersQuota:
+      'このワークスペースの所有者の保存容量の上限を超えます。所有者に空き容量を作ってもらってください。',
     tooLarge: '添付するには大きすぎるファイルです。',
   },
   labels: {

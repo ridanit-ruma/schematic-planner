@@ -159,8 +159,8 @@ export function overQuota(usage: StorageUsage, own: boolean): PayloadTooLargeExc
     message: own
       ? 'That would pass your storage limit'
       : "That would pass the storage limit of this workspace's owner",
-    reason: 'quota',
-    own,
+    // `quota` is the caller's own limit, `owner-quota` someone else's.
+    reason: own ? 'quota' : 'owner-quota',
     used: usage.used,
     limit: usage.limit,
   });

@@ -62,6 +62,12 @@ describe('a refused upload', () => {
     expect(String(quota)).not.toBe(String(large));
   });
 
+  it('says when the full storage is the workspace owner’s rather than yours', () => {
+    const own = uploadProblem(new ApiError(413, 'x', undefined, 'quota'));
+    const owners = uploadProblem(new ApiError(413, 'x', undefined, 'owner-quota'));
+    expect(String(owners)).not.toBe(String(own));
+  });
+
   it('passes anything else through', () => {
     const other = new ApiError(500, 'boom');
     expect(uploadProblem(other)).toBe(other);

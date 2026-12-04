@@ -4,14 +4,27 @@ export const account = {
   storage: {
     documentTitle: 'Storage',
     intro:
-      'Pictures and files you put into plans count here, in whichever workspace the plan is. Deleting a plan for good frees its files.',
+      'Everything in the workspaces you own counts here: the plans, their versions and history, and the pictures and files in them, whoever added them. Deleting a plan for good frees what it took.',
     used: (used: string, limit: string) => `${used} of ${limit} used`,
     nearlyFull: 'Nearly full. Uploads that would pass the limit are refused.',
     empty: {
       title: 'Nothing stored yet',
       body: 'Drop a picture or a file onto a plan, or into a node, and it is kept here.',
     },
-    columns: { file: 'File', plan: 'Plan', size: 'Size', added: 'Added', actions: 'Actions' },
+    columns: {
+      file: 'File',
+      plan: 'Plan',
+      size: 'Size',
+      added: 'Added',
+      actions: 'Actions',
+      workspace: 'Workspace',
+      plans: 'Plans',
+      history: 'Versions and history',
+      files: 'Files',
+    },
+    tier: (name: string) => `${name} tier`,
+    workspacesTitle: 'By workspace',
+    filesTitle: 'Files',
     inTrash: (title: string) => `${title} (in the trash)`,
     remove: 'Delete',
     removeNote:

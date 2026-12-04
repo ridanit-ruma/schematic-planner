@@ -33,9 +33,15 @@ export function fileTitle(name: string): string {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
-/** A refusal said in the reader's language, naming the limit it hit. */
+/** A refusal of an upload or a new plan said in the reader's language, naming the limit it hit. */
 export function uploadProblem(cause: unknown): unknown {
   if (!(cause instanceof ApiError) || cause.status !== 413) return cause;
   const words = t().plan.files;
-  return new ApiError(413, cause.reason === 'quota' ? words.overQuota : words.tooLarge);
+  const message =
+    cause.reason === 'quota'
+      ? words.overQuota
+      : cause.reason === 'owner-quota'
+        ? words.overOwnersQuota
+        : words.tooLarge;
+  return new ApiError(413, message);
 }

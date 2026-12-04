@@ -68,7 +68,7 @@ export interface TierSummary {
   name: string;
   limitBytes: number;
   isDefault: boolean;
-  /** Accounts placed in it by name; the default tier also holds everyone unplaced. */
+  /** Accounts in it; the default tier's count includes everyone placed in no tier. */
   accounts: number;
 }
 
@@ -304,16 +304,19 @@ export class AdminService {
   // ---------------------------------------------------------------------- tiers
 
   async listTiers(): Promise<TierSummary[]> {
-    const tiers = await this.prisma.storageTier.findMany({
-      orderBy: [{ limitBytes: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { users: true } } },
-    });
+    const [tiers, unplaced] = await Promise.all([
+      this.prisma.storageTier.findMany({
+        orderBy: [{ limitBytes: 'asc' }, { name: 'asc' }],
+        include: { _count: { select: { users: true } } },
+      }),
+      this.prisma.user.count({ where: { storageTierId: null } }),
+    ]);
     return tiers.map((tier) => ({
       id: tier.id,
       name: tier.name,
       limitBytes: Number(tier.limitBytes),
       isDefault: tier.isDefault,
-      accounts: tier._count.users,
+      accounts: tier._count.users + (tier.isDefault ? unplaced : 0),
     }));
   }
 

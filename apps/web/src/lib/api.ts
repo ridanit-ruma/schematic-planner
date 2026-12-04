@@ -682,6 +682,22 @@ export interface AccountSummary {
   storageUsed: number;
   storageLimit: number;
   storageLimitSet: boolean;
+  /** Null is the default tier. */
+  storageTier: { id: string; name: string } | null;
+}
+
+export interface StorageTier {
+  id: string;
+  name: string;
+  limitBytes: number;
+  isDefault: boolean;
+  accounts: number;
+}
+
+export interface TierInput {
+  name: string;
+  limitBytes: number;
+  isDefault?: boolean;
 }
 
 export interface Usage {
@@ -729,8 +745,19 @@ export const admin = {
   accounts: () => api<AccountSummary[]>('/admin/accounts'),
   updateAccount: (
     id: string,
-    input: { instanceRole?: InstanceRole; suspended?: boolean; storageLimitBytes?: number | null },
+    input: {
+      instanceRole?: InstanceRole;
+      suspended?: boolean;
+      storageLimitBytes?: number | null;
+      storageTierId?: string | null;
+    },
   ) => api<{ ok: true }>(`/admin/accounts/${id}`, { method: 'PATCH', ...json(input) }),
+  tiers: () => api<StorageTier[]>('/admin/tiers'),
+  createTier: (input: TierInput) =>
+    api<{ id: string }>('/admin/tiers', { method: 'POST', ...json(input) }),
+  updateTier: (id: string, input: Partial<TierInput>) =>
+    api<{ ok: true }>(`/admin/tiers/${id}`, { method: 'PATCH', ...json(input) }),
+  deleteTier: (id: string) => api<{ ok: true }>(`/admin/tiers/${id}`, { method: 'DELETE' }),
 };
 
 /**
@@ -780,8 +807,25 @@ export interface StorageFile extends AttachmentView {
   createdAt: string;
 }
 
+/** Bytes one workspace you own takes. */
+export interface WorkspaceUsage {
+  id: string;
+  name: string;
+  plans: number;
+  history: number;
+  files: number;
+}
+
+export interface StorageState {
+  used: number;
+  limit: number;
+  tier: { id: string; name: string } | null;
+  workspaces: WorkspaceUsage[];
+  files: StorageFile[];
+}
+
 export const storage = {
-  get: () => api<{ used: number; limit: number; files: StorageFile[] }>('/me/storage'),
+  get: () => api<StorageState>('/me/storage'),
   remove: (token: string) => api<{ ok: true }>(`/attachments/${token}`, { method: 'DELETE' }),
   upload: (planId: string, file: File) =>
     api<AttachmentView>(`/plans/${planId}/attachments?name=${encodeURIComponent(file.name)}`, {

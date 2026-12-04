@@ -7,10 +7,11 @@ import { DropdownAction } from '@/components/ui/dropdown-menu';
 import { Problem, Spinner } from '@/components/ui/feedback';
 import { Field, Input } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
+import { Select } from '@/components/ui/select';
 import { RowMenu } from '@/components/ui/row-menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { useT } from '@/i18n';
-import { admin, type AccountSummary } from '@/lib/api';
+import { admin, type AccountSummary, type StorageTier } from '@/lib/api';
 import { useLiveList } from '@/lib/use-live-list';
 import { useAuth } from '@/lib/auth-store';
 import { formatBytes, formatWhen } from '@/lib/utils';
@@ -33,10 +34,15 @@ export function PeoplePage() {
   const [suspending, setSuspending] = useState<AccountSummary | null>(null);
   const [limiting, setLimiting] = useState<AccountSummary | null>(null);
   const [limitMb, setLimitMb] = useState('');
+  /** '' is the default tier, which is what an account in no tier uses. */
+  const [tierId, setTierId] = useState('');
+  const [tiers, setTiers] = useState<StorageTier[]>([]);
 
   const reload = (): void => {
     admin.accounts().then(setAccounts).catch(setError);
+    admin.tiers().then(setTiers).catch(setError);
   };
+  const defaultTier = tiers.find((tier) => tier.isDefault);
   useLiveList(reload, []);
 
   const change = async (
@@ -45,6 +51,7 @@ export function PeoplePage() {
       instanceRole?: 'OWNER' | 'MEMBER';
       suspended?: boolean;
       storageLimitBytes?: number | null;
+      storageTierId?: string | null;
     },
   ): Promise<void> => {
     try {
@@ -120,6 +127,8 @@ export function PeoplePage() {
               <TD className="text-xs text-ink-muted" hide="md">
                 {t.admin.people.holds(account.workspaces, account.plans, account.keys)}
                 <span className="block text-2xs text-ink-faint">
+                  {(account.storageTier ?? defaultTier)?.name}
+                  {' · '}
                   {t.admin.people.storage(
                     formatBytes(account.storageUsed),
                     formatBytes(account.storageLimit),
@@ -150,7 +159,12 @@ export function PeoplePage() {
                     )}
                     <DropdownAction
                       onSelect={() => {
-                        setLimitMb(String(Math.round(account.storageLimit / 1024 ** 2)));
+                        setLimitMb(
+                          account.storageLimitSet
+                            ? String(Math.round(account.storageLimit / 1024 ** 2))
+                            : '',
+                        );
+                        setTierId(account.storageTier?.id ?? '');
                         setLimiting(account);
                       }}
                     >
@@ -190,11 +204,31 @@ export function PeoplePage() {
           onSubmit={(event) => {
             event.preventDefault();
             const mb = Number(limitMb);
-            if (limiting === null || !Number.isFinite(mb) || mb < 0) return;
-            void change(limiting, { storageLimitBytes: Math.round(mb * 1024 ** 2) });
+            if (limiting === null || (limitMb !== '' && (!Number.isFinite(mb) || mb < 0))) return;
+            void change(limiting, {
+              storageTierId: tierId === '' ? null : tierId,
+              // Empty is no override: the tier's limit applies.
+              storageLimitBytes: limitMb === '' ? null : Math.round(mb * 1024 ** 2),
+            });
           }}
         >
-          <Field label={t.admin.people.limitLabel}>
+          <Field label={t.admin.people.tierLabel}>
+            {(id) => (
+              <Select
+                id={id}
+                value={tierId}
+                onChange={setTierId}
+                options={[
+                  { value: '', label: t.admin.people.defaultTier(defaultTier?.name ?? '') },
+                  ...tiers.map((tier) => ({
+                    value: tier.id,
+                    label: `${tier.name} · ${formatBytes(tier.limitBytes)}`,
+                  })),
+                ]}
+              />
+            )}
+          </Field>
+          <Field label={t.admin.people.limitLabel} hint={t.admin.people.limitHint}>
             {(id) => (
               <Input
                 id={id}
@@ -207,23 +241,11 @@ export function PeoplePage() {
               />
             )}
           </Field>
-          <div className="flex justify-between gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={limiting?.storageLimitSet !== true}
-              onClick={() => {
-                if (limiting !== null) void change(limiting, { storageLimitBytes: null });
-              }}
-            >
-              {t.admin.people.useDefault}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setLimiting(null)}>
+              {t.common.cancel}
             </Button>
-            <span className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => setLimiting(null)}>
-                {t.common.cancel}
-              </Button>
-              <Button type="submit">{t.common.save}</Button>
-            </span>
+            <Button type="submit">{t.common.save}</Button>
           </div>
         </form>
       </Modal>

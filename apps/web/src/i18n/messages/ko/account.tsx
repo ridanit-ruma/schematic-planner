@@ -6,14 +6,27 @@ export const account: Messages['account'] = {
   storage: {
     documentTitle: '저장 공간',
     intro:
-      '플랜에 넣은 사진과 파일이 여기에서 집계됩니다. 어느 워크스페이스의 플랜이든 마찬가지입니다. 플랜을 영구 삭제하면 그 파일도 비워집니다.',
+      '소유한 워크스페이스의 모든 것이 여기에서 집계됩니다. 플랜과 그 버전·기록, 그 안의 사진과 파일이 누가 넣었든 포함됩니다. 플랜을 영구 삭제하면 그만큼 비워집니다.',
     used: (used: string, limit: string) => `${limit} 중 ${used} 사용`,
     nearlyFull: '거의 다 찼습니다. 한도를 넘는 업로드는 거부됩니다.',
     empty: {
       title: '아직 저장된 파일이 없습니다',
       body: '사진이나 파일을 플랜이나 노드에 끌어다 놓으면 여기에 보관됩니다.',
     },
-    columns: { file: '파일', plan: '플랜', size: '크기', added: '추가', actions: '작업' },
+    columns: {
+      file: '파일',
+      plan: '플랜',
+      size: '크기',
+      added: '추가',
+      actions: '작업',
+      workspace: '워크스페이스',
+      plans: '플랜',
+      history: '버전·기록',
+      files: '파일',
+    },
+    tier: (name: string) => `${name} 등급`,
+    workspacesTitle: '워크스페이스별',
+    filesTitle: '파일',
     inTrash: (title: string) => `${title} (휴지통)`,
     remove: '삭제',
     removeNote:
