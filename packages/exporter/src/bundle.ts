@@ -7,6 +7,7 @@ import {
 } from '@schematic/schema';
 
 import { toCanvas } from './canvas.js';
+import { withChartImages, type PlanRows } from './charts.js';
 import { planSummary } from './fences.js';
 import { linkText, oneLine } from './inline.js';
 import { nodeToMarkdown } from './markdown.js';
@@ -36,6 +37,13 @@ export interface ExportOptions {
    * Front matter writes ids either way. Defaults to the built-in vocabulary.
    */
   readonly vocabulary?: Vocabulary;
+  /**
+   * Write every chart as an SVG file beside the Markdown, with an image link
+   * above its fence. Default false: what an agent reads needs no pictures.
+   */
+  readonly chartImages?: boolean;
+  /** Rows for charts that count another plan's parts, when the caller may read it. */
+  readonly planRows?: PlanRows;
 }
 
 /**
@@ -126,13 +134,23 @@ export function exportPlan(doc: PlanDoc, options: ExportOptions = {}): ExportBun
   const graph = buildPlanGraph(doc);
   const { fileOf, warnings } = assignPaths(doc, graph);
 
-  const files: ExportFile[] = [{ path: 'README.md', content: overview(doc, graph, fileOf, warnings) }];
+  const files: ExportFile[] = [
+    { path: 'README.md', content: overview(doc, graph, fileOf, warnings) },
+  ];
 
+  const pictures: ExportFile[] = [];
   for (const [slug, path] of fileOf) {
-    const node = graph.nodes.get(slug);
-    if (node === undefined) continue;
+    const found = graph.nodes.get(slug);
+    if (found === undefined) continue;
+    let node = found;
+    if (options.chartImages === true) {
+      const drawn = withChartImages(node.body, path, slug, options.planRows);
+      node = { ...node, body: drawn.markdown };
+      pictures.push(...drawn.files);
+    }
     files.push({ path, content: nodeToMarkdown(node, graph, doc.edges, fileOf, doc.comments) });
   }
+  files.push(...pictures);
 
   if (options.canvas !== false) {
     files.push({
@@ -162,11 +180,17 @@ export function exportPlan(doc: PlanDoc, options: ExportOptions = {}): ExportBun
 /** A document is its own Markdown file, named for its title. */
 function exportDocument(doc: PlanDoc, options: ExportOptions): ExportBundle {
   const intro = doc.description.trim() === '' ? '' : `${doc.description.trim()}\n\n`;
+  const name = fileName(doc.title, 'document');
+  let text = (doc.document ?? '').trim();
+  const pictures: ExportFile[] = [];
+  if (options.chartImages === true) {
+    const drawn = withChartImages(text, `${name}.md`, 'document', options.planRows);
+    text = drawn.markdown;
+    pictures.push(...drawn.files);
+  }
   const files: ExportFile[] = [
-    {
-      path: `${fileName(doc.title, 'document')}.md`,
-      content: `# ${doc.title}\n\n${intro}${(doc.document ?? '').trim()}\n`,
-    },
+    { path: `${name}.md`, content: `# ${doc.title}\n\n${intro}${text}\n` },
+    ...pictures,
   ];
   if (options.planJson !== false) {
     files.push({ path: 'plan.json', content: `${JSON.stringify(doc, null, 2)}\n` });
