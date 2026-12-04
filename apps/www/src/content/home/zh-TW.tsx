@@ -1,177 +1,84 @@
-import Link from 'next/link';
-
-import { Band, Step } from '@/components/Sections';
 import type { PageMeta } from '@/content/types';
 
-import { HeroSchematic } from '@/components/HeroSchematic';
-import { appUrl } from '@/lib/app-url';
-import { REPO_URL } from '@/lib/links';
-import { localePath } from '@/i18n/locales';
+import { DocsLink, HomePage, LINK_KEYS, type HomeCopy } from './HomePage';
+
+const locale = 'zh-TW';
 
 export const meta: PageMeta = {
-  title: 'Schematic Planner — 在瀏覽器中規劃，成果歸你所有',
+  title: 'Schematic Planner — 沒有極限的計畫',
   description:
-    '把寫成文字的計畫變成一張由你和 AI 代理共同編輯的圖，再匯出成 Markdown 檔案和 Obsidian Canvas。開放原始碼，可自行架設。',
+    '在二維中規劃任何事：圖表與文件並排、彼此連結，計畫需要多寬多深就多寬多深。與他人和 AI 代理即時協作編輯。開源。',
 };
 
-const AGENT_CALL = `create_plan({ title: "Billing rework" })
-
-apply_ops({
-  planId: "…",
-  ops: [
-    { op: "upsert_node",
-      node: { slug: "pricing-rules", title: "Pricing rules" } },
-    { op: "upsert_node",
-      node: { slug: "render-pdf", title: "Render PDF" } },
-    { op: "upsert_edge",
-      edge: { from: "pricing-rules", to: "render-pdf" } }
-  ]
-})`;
-
-const EXPORT_TREE = `plan-export.zip
-├── README.md
-├── 01-foundation/
-│   ├── 01-ledger-schema.md
-│   └── 02-pricing-rules.md
-├── 02-invoicing/
-│   └── 01-render-pdf.md
-├── plan.canvas
-└── plan.json`;
+const copy: HomeCopy = {
+  headline: '沒有極限的計畫。',
+  lede: 'Schematic Planner 是一款二維的規劃工具。畫出計畫、寫下計畫、把每個部分彼此相連，計畫要走多遠就走多遠——無論是一趟週末旅行，還是一間公司的創立。',
+  start: '建立計畫',
+  guide: '閱讀指南',
+  heroAlt: '畫布上的咖啡館開業計畫：空間、菜單、人員和開幕四個框以線相連，一張卡片上留著一個問題。',
+  sections: [
+    {
+      title: '與計畫一樣寬廣、一樣深入',
+      body: [
+        '畫布沒有盡頭。框裡套框，計畫旁邊放計畫，再用專案和資料夾把它們收攏。你只要說明什麼屬於哪裡、什麼要等什麼；版面自動跟上，你親手移動過的東西會留在你放的位置。',
+      ],
+    },
+    {
+      title: '畫出來，或寫出來',
+      body: [
+        '有的計畫是一張地圖，有的是一頁文字。計畫可以是由元件和連線組成的圖表，也可以是有標題、表格和清單的文件；圖表上的每張卡片也都有自己的一頁。照片和檔案直接拖進來即可。',
+      ],
+      shot: {
+        src: '/home/document.png',
+        alt: '同一專案中的文件：飲品價格表、清單，以及指向圖表卡片的連結。',
+      },
+    },
+    {
+      title: '一切都能相連',
+      body: [
+        <>
+          {'在任何能寫字的地方輸入 '}
+          {LINK_KEYS}
+          {
+            '，就能連結到另一個計畫或其中的某張卡片。按住 Ctrl 點擊即可前往。計畫不再是一張圖，而是一張可以漫遊的網。'
+          }
+        </>,
+      ],
+    },
+    {
+      title: '一個計畫，所有檢視',
+      body: [
+        '同一個計畫可以看成畫布、表格、依狀態分欄的看板、依日期排列的時間軸，或矩陣。沒有副本：在看板上移動卡片，畫布上也已經移過去了。',
+      ],
+      shot: {
+        src: '/home/board.png',
+        alt: '以看板顯示的咖啡館計畫：卡片依「想法」到「完成」分欄。',
+      },
+    },
+    {
+      title: '即時協作',
+      body: [
+        '多人同時編輯同一個計畫，彼此的修改即時可見。每一次修改都會保留，隨時可以回到先前的版本。',
+        <>
+          {
+            'AI 代理也能加入。只要一個 URL 和一把金鑰，它就能讀取並繪製你正在看的同一個計畫，遇到不確定之處會留下備註，而不是亂猜。'
+          }
+          <DocsLink locale={locale}>{'代理工具'}</DocsLink>
+        </>,
+      ],
+    },
+    {
+      title: '完全屬於你',
+      body: [
+        '以 AGPL-3.0 開源，只要 Node 和 Postgres 就能在你自己的伺服器上執行。任何計畫都能隨時匯出為 Markdown 檔案和 Obsidian Canvas。',
+        '坦白說，目前仍是 pre-alpha：以上功能今天都能用，但還不會寄送電子郵件，所以邀請是一條需要你自己轉交的連結。',
+      ],
+    },
+  ],
+  source: '閱讀原始碼',
+  orGuide: '或從指南開始',
+};
 
 export default function Home() {
-  return (
-    <>
-      <section className="mx-auto max-w-5xl px-5 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24">
-        <div className="grid gap-12 md:grid-cols-[1fr_1.1fr] md:items-center">
-          <div>
-            <h1 className="max-w-[18ch] text-2xl leading-[1.12] font-semibold tracking-[-0.035em] text-ink sm:text-3xl">
-              寫程式之前，先讓計畫有個形狀。
-            </h1>
-            <p className="mt-5 max-w-[52ch] text-base leading-relaxed text-ink-muted">
-              Schematic Planner 把寫成文字的計畫變成一張圖，由你和你的 AI 代理一起編輯，最後再以
-              Markdown 檔案和 Obsidian Canvas 的形式交還給你保存。
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a
-                href={appUrl()}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink shadow-[inset_0_1px_0_0_rgb(255_255_255/0.2)] transition-colors hover:bg-accent-hover"
-              >
-                開始規劃
-              </a>
-              <Link
-                href={localePath('zh-TW', '/guide')}
-                className="rounded-md border border-rule bg-surface-2 px-4 py-2 text-sm text-ink transition-colors hover:border-rule-strong hover:bg-surface-3"
-              >
-                閱讀指南
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-rule bg-surface-2 p-3">
-            <HeroSchematic />
-          </div>
-        </div>
-      </section>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">它要解決的問題</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          寫程式的 AI
-          代理很會寫計畫，卻沒辦法讓計畫維持不變。請它做一個功能，你會拿到一份看似合理的任務清單，三則訊息之後就忘了一半，到了下一次執行，架構又被悄悄重新發明一遍。計畫從來沒有落腳在任何地方：它只存在於對話裡，而對話早就往前走了。
-        </p>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          把計畫放在你們雙方都看得到的地方，這種事就不會再發生。
-        </p>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">運作方式</h2>
-        <ol className="mt-6 space-y-6">
-          <Step
-            title="AI 代理寫出計畫"
-            body="用什麼形式都行：一段文字、一份任務清單、一篇設計筆記。這部分本來就做得很好。"
-          />
-          <Step
-            title="一次呼叫，把計畫變成圖"
-            body="AI 代理送出結構，由伺服器擺放每一個節點。AI 代理只宣告誰依賴誰，從不指定座標，因為要模型給出位置，得到的只會是一張沒人想看的圖。"
-          />
-          <Step
-            title="想移動的，你自己移動"
-            body="你拖曳過的節點會被固定，從此自動版面配置就不會再動它，其餘的部分則圍繞著它重新排列。"
-          />
-          <Step
-            title="檔案跟著你走"
-            body="包含關係變成目錄，依賴順序變成檔名上的編號。把這個資料夾和原始碼一起提交，你的 AI 代理每次執行都會讀到它。"
-          />
-        </ol>
-      </Band>
-
-      <Band>
-        <div className="grid gap-10 md:grid-cols-2 md:items-start">
-          <div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">AI 代理看到什麼</h2>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              一個 URL
-              加一把金鑰，背後是二十一個工具。不必安裝任何東西，也不必和伺服器保持版本一致。一次呼叫就能開啟一份計畫，在其中畫的一切都經過同一個批次、原子化的入口，所以四十個節點會同時出現在你的畫布上，而不是一個接一個慢慢爬進來。
-            </p>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              節點以你認得出來的識別碼來指定，所以重試的時候，第二次不會改變任何東西。
-            </p>
-            <Link
-              href={localePath('zh-TW', '/docs')}
-              className="mt-4 inline-block text-sm text-accent underline"
-            >
-              工具參考文件
-            </Link>
-          </div>
-          <pre className="overflow-x-auto rounded-lg border border-rule bg-surface-2 p-4 font-mono text-xs leading-relaxed text-ink">
-            {AGENT_CALL}
-          </pre>
-        </div>
-      </Band>
-
-      <Band>
-        <div className="grid gap-10 md:grid-cols-2 md:items-start">
-          <div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">產出的是什麼</h2>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              一個純 Markdown 的 zip 檔，圖的結構寫在 frontmatter 裡，另外附上一個{' '}
-              <code className="slug">.canvas</code>，在 Obsidian
-              中開啟時版面完整保留。這個格式的任何部分都不需要本服務就能閱讀，而且同一份計畫每次匯出的位元組都完全相同。
-            </p>
-          </div>
-          <pre className="overflow-x-auto rounded-lg border border-rule bg-surface-2 p-4 font-mono text-xs leading-relaxed text-ink">
-            {EXPORT_TREE}
-          </pre>
-        </div>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">自行架設</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          整套系統採用 AGPL-3.0 授權，只需要 Node 和
-          Postgres。沒有專有的身分驗證服務，沒有只能搭配託管服務的相依元件，每一項設定都是一個環境變數。如果你的原始碼不能離開你的網路，你的計畫也不必離開。
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a
-            href={REPO_URL}
-            className="rounded-md border border-rule bg-surface-2 px-4 py-2 text-sm text-ink transition-colors hover:border-rule-strong hover:bg-surface-3"
-          >
-            閱讀原始碼
-          </a>
-          <Link href={localePath('zh-TW', '/guide')} className="text-sm text-accent underline">
-            或從指南開始
-          </Link>
-        </div>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">目前的實際進度</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          預覽早期版（pre-alpha），這點值得直說。規劃、繪圖、即時協作、AI
-          代理介面、分享、匯出，以及工作區和帳號的管理，全都可以使用。系統從不寄送電子郵件，所以邀請就是一個由你自己轉交的連結；社群帳號登入還沒有做。請匯出你的計畫，匯出功能就是為此而設的。
-        </p>
-      </Band>
-    </>
-  );
+  return <HomePage locale={locale} copy={copy} />;
 }

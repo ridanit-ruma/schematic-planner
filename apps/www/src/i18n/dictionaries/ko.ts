@@ -2,8 +2,8 @@ import type { Dictionary } from './en';
 
 export const ko: Dictionary = {
   site: {
-    tagline: '계획은 브라우저에서, 결과물은 내 손에.',
-    ogAlt: '캔버스에 그린 플랜',
+    tagline: '한계 없는 계획.',
+    ogAlt: '캔버스에 그린 카페 창업 플랜',
   },
   nav: {
     guide: '가이드',
@@ -13,9 +13,8 @@ export const ko: Dictionary = {
     language: '언어',
   },
   footer: {
-    about:
-      '시스템이 돌아가는 방식을 그림으로 그려, 에이전트와 함께 고치고, Markdown으로 가져갑니다.',
-    status: '프리알파 단계입니다. 직접 호스팅하며, 이메일은 한 통도 보내지 않습니다.',
+    about: '무엇이든 2D로 계획합니다. 그림으로, 글로, 링크로, 사람과 에이전트가 함께.',
+    status: '프리알파 단계입니다. 오픈 소스이며, 아직 이메일은 보내지 않습니다.',
     product: '제품',
     connectAgent: '에이전트 연결',
     source: '소스',

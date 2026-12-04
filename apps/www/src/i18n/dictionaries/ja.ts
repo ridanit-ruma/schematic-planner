@@ -3,8 +3,8 @@ import type { Dictionary } from './en';
 /** The words around every page — the header, the footer, the site's name in a card. */
 export const ja: Dictionary = {
   site: {
-    tagline: 'ブラウザで計画し、成果物は手元に残す。',
-    ogAlt: 'キャンバス上のプラン',
+    tagline: '限界のない計画を。',
+    ogAlt: 'キャンバス上のカフェ開業プラン',
   },
   nav: {
     guide: 'ガイド',
@@ -14,8 +14,8 @@ export const ja: Dictionary = {
     language: '言語',
   },
   footer: {
-    about: 'システムの仕組みを図にし、エージェントと一緒に編集して、Markdown として持ち帰れます。',
-    status: 'プレアルファ版です。セルフホスト型で、メールは一切送信されません。',
+    about: 'あらゆる計画を二次元で。描いて、書いて、つないで、人ともエージェントとも一緒に。',
+    status: 'プレアルファ版です。オープンソースで、まだメールは送信しません。',
     product: 'プロダクト',
     connectAgent: 'エージェントを接続',
     source: 'ソースコード',

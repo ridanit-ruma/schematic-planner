@@ -3,8 +3,8 @@ import type { Dictionary } from './en';
 /** The words around every page, in Traditional Chinese as used in Taiwan. */
 export const zhTW: Dictionary = {
   site: {
-    tagline: '在瀏覽器中規劃，成果歸你所有。',
-    ogAlt: '畫布上的一份計畫',
+    tagline: '沒有極限的計畫。',
+    ogAlt: '畫布上的咖啡館開業計畫',
   },
   nav: {
     guide: '指南',
@@ -14,8 +14,8 @@ export const zhTW: Dictionary = {
     language: '語言',
   },
   footer: {
-    about: '畫出系統如何運作，和你的 AI 代理一起編輯，再把 Markdown 帶走。',
-    status: '預覽早期版（pre-alpha）。自行架設，而且從不寄送任何電子郵件。',
+    about: '在二維中規劃任何事：畫出來、寫下來、連起來，與人和 AI 代理一起。',
+    status: '預覽早期版（pre-alpha）。開源，目前還不寄送電子郵件。',
     product: '產品',
     connectAgent: '連接 AI 代理',
     source: '原始碼',

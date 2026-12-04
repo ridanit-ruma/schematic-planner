@@ -1,175 +1,81 @@
-import Link from 'next/link';
-
-import { Band, Step } from '@/components/Sections';
 import type { PageMeta } from '@/content/types';
 
-import { HeroSchematic } from '@/components/HeroSchematic';
-import { appUrl } from '@/lib/app-url';
-import { REPO_URL } from '@/lib/links';
-import { localePath } from '@/i18n/locales';
+import { DocsLink, HomePage, LINK_KEYS, type HomeCopy } from './HomePage';
+
+const locale = 'zh-CN';
 
 export const meta: PageMeta = {
-  title: 'Schematic Planner — 在浏览器里规划，产出归你所有',
+  title: 'Schematic Planner — 没有极限的计划',
   description:
-    '把写好的计划变成一张你和 AI 智能体都能编辑的图，再导出为 Markdown 文件和 Obsidian Canvas。开源，可自托管。',
+    '在二维中规划任何事：图表与文档并排、彼此链接，计划需要多宽多深就多宽多深。与他人和 AI 智能体实时协作编辑。开源。',
 };
 
-const AGENT_CALL = `create_plan({ title: "Billing rework" })
-
-apply_ops({
-  planId: "…",
-  ops: [
-    { op: "upsert_node",
-      node: { slug: "pricing-rules", title: "Pricing rules" } },
-    { op: "upsert_node",
-      node: { slug: "render-pdf", title: "Render PDF" } },
-    { op: "upsert_edge",
-      edge: { from: "pricing-rules", to: "render-pdf" } }
-  ]
-})`;
-
-const EXPORT_TREE = `plan-export.zip
-├── README.md
-├── 01-foundation/
-│   ├── 01-ledger-schema.md
-│   └── 02-pricing-rules.md
-├── 02-invoicing/
-│   └── 01-render-pdf.md
-├── plan.canvas
-└── plan.json`;
+const copy: HomeCopy = {
+  headline: '没有极限的计划。',
+  lede: 'Schematic Planner 是一款二维规划工具。画出计划、写下计划、把每个部分彼此相连，计划要走多远就走多远——无论是一次周末旅行，还是一家公司的创立。',
+  start: '创建计划',
+  guide: '阅读指南',
+  heroAlt: '画布上的咖啡馆开业计划：空间、菜单、人员和开业四个框由线相连，一张卡片上留着一个问题。',
+  sections: [
+    {
+      title: '与计划一样宽广、一样深入',
+      body: [
+        '画布没有尽头。框里套框，计划旁边放计划，再用项目和文件夹把它们收拢。你只需说明什么属于哪里、什么要等什么；布局自动跟上，你亲手挪动过的东西会留在你放的位置。',
+      ],
+    },
+    {
+      title: '画出来，或写出来',
+      body: [
+        '有的计划是一张地图，有的是一页文字。计划可以是由部件和连线组成的图表，也可以是带标题、表格和清单的文档；图表上的每张卡片也都有自己的一页。照片和文件直接拖进来即可。',
+      ],
+      shot: {
+        src: '/home/document.png',
+        alt: '同一项目中的文档：饮品价格表、清单，以及指向图表卡片的链接。',
+      },
+    },
+    {
+      title: '一切皆可相连',
+      body: [
+        <>
+          {'在任何可以写字的地方输入 '}
+          {LINK_KEYS}
+          {
+            '，就能链接到另一个计划或其中的某张卡片。按住 Ctrl 点击即可跳转。计划不再是一张图，而是一张可以漫游的网。'
+          }
+        </>,
+      ],
+    },
+    {
+      title: '一个计划，所有视图',
+      body: [
+        '同一个计划可以看作画布、表格、按状态分列的看板、按日期排列的时间线，或矩阵。没有副本：在看板上挪动卡片，画布上也已经挪过去了。',
+      ],
+      shot: { src: '/home/board.png', alt: '以看板显示的咖啡馆计划：卡片从“想法”到“完成”分列。' },
+    },
+    {
+      title: '实时协作',
+      body: [
+        '多人同时编辑同一个计划，彼此的修改即时可见。每一次修改都会保留，随时可以回到之前的版本。',
+        <>
+          {
+            'AI 智能体也能加入。只需一个 URL 和一个密钥，它就能读取并绘制你正在看的同一个计划，遇到不确定之处会留下备注，而不是瞎猜。'
+          }
+          <DocsLink locale={locale}>{'智能体工具'}</DocsLink>
+        </>,
+      ],
+    },
+    {
+      title: '完全属于你',
+      body: [
+        '以 AGPL-3.0 开源，只需 Node 和 Postgres 就能在你自己的服务器上运行。任何计划都可以随时导出为 Markdown 文件和 Obsidian Canvas。',
+        '坦白说，目前仍是 pre-alpha：以上功能今天都能用，但还不会发送邮件，所以邀请是一条需要你自己转交的链接。',
+      ],
+    },
+  ],
+  source: '阅读源码',
+  orGuide: '或从指南开始',
+};
 
 export default function Home() {
-  return (
-    <>
-      <section className="mx-auto max-w-5xl px-5 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24">
-        <div className="grid gap-12 md:grid-cols-[1fr_1.1fr] md:items-center">
-          <div>
-            <h1 className="max-w-[18ch] text-2xl leading-[1.12] font-semibold tracking-[-0.035em] text-ink sm:text-3xl">
-              写代码之前，先让计划成形。
-            </h1>
-            <p className="mt-5 max-w-[52ch] text-base leading-relaxed text-ink-muted">
-              Schematic Planner 把写好的计划变成一张你和 AI 智能体都能编辑的图，然后以 Markdown
-              文件和 Obsidian Canvas 的形式交还给你，由你保存。
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a
-                href={appUrl()}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink shadow-[inset_0_1px_0_0_rgb(255_255_255/0.2)] transition-colors hover:bg-accent-hover"
-              >
-                开始规划
-              </a>
-              <Link
-                href={localePath('zh-CN', '/guide')}
-                className="rounded-md border border-rule bg-surface-2 px-4 py-2 text-sm text-ink transition-colors hover:border-rule-strong hover:bg-surface-3"
-              >
-                阅读指南
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-rule bg-surface-2 p-3">
-            <HeroSchematic />
-          </div>
-        </div>
-      </section>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">它要解决的问题</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          编程智能体很会写计划，却没法让计划稳住不动。你要一个功能，它给你一份像模像样的任务清单；三条消息之后，一半已被忘掉，下一次运行时，架构又被悄悄重新发明了一遍。计划从来不在任何地方：它只在对话里，而对话早已往前走了。
-        </p>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          把计划放在你们双方都看得见的地方，这种事就不会再发生。
-        </p>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">流程是这样的</h2>
-        <ol className="mt-6 space-y-6">
-          <Step
-            title="智能体写出计划"
-            body="怎么写都行：一段文字、一份任务清单、一篇设计笔记。这部分本来就没问题。"
-          />
-          <Step
-            title="一次调用，把它变成图"
-            body="智能体发送结构，服务器负责摆放每个节点。智能体只声明谁依赖谁，从不给出坐标，因为让模型给出位置，画出来的图没人想看。"
-          />
-          <Step
-            title="想挪哪里，你来挪"
-            body="你拖动过的节点会被固定，此后自动布局不再动它。其余部分围绕它重新排布。"
-          />
-          <Step
-            title="文件随你带走"
-            body="包含关系变成目录，依赖顺序变成文件名前的编号。把这个文件夹和源代码一起提交，智能体每次运行都会读到它。"
-          />
-        </ol>
-      </Band>
-
-      <Band>
-        <div className="grid gap-10 md:grid-cols-2 md:items-start">
-          <div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">智能体看到的是什么</h2>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              一个 URL
-              加一个密钥，背后是二十一个工具。无需安装，也无需跟着服务器同步更新。一次调用就能开启一份计划，在其中画的一切都经由同一个批量、原子的入口，所以四十个节点会同时出现在你的画布上，而不是一个接一个慢慢爬进来。
-            </p>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              节点通过你一眼就能认出的标识符来引用，所以重试不会造成第二次改动。
-            </p>
-            <Link
-              href={localePath('zh-CN', '/docs')}
-              className="mt-4 inline-block text-sm text-accent underline"
-            >
-              工具参考
-            </Link>
-          </div>
-          <pre className="overflow-x-auto rounded-lg border border-rule bg-surface-2 p-4 font-mono text-xs leading-relaxed text-ink">
-            {AGENT_CALL}
-          </pre>
-        </div>
-      </Band>
-
-      <Band>
-        <div className="grid gap-10 md:grid-cols-2 md:items-start">
-          <div>
-            <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">导出的是什么</h2>
-            <p className="mt-3 max-w-[52ch] text-base leading-[1.65] text-ink-muted">
-              一个纯 Markdown 的 zip 包，图结构写在 frontmatter 里，另附一个{' '}
-              <code className="slug">.canvas</code>，在 Obsidian
-              中打开时布局原样保留。这个格式的任何部分都不依赖本服务就能读懂，同一份计划每次导出的字节都完全相同。
-            </p>
-          </div>
-          <pre className="overflow-x-auto rounded-lg border border-rule bg-surface-2 p-4 font-mono text-xs leading-relaxed text-ink">
-            {EXPORT_TREE}
-          </pre>
-        </div>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">自己运行</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          整套系统以 AGPL-3.0 发布，只需要 Node 和
-          Postgres。没有专有的身份验证服务，没有只能托管使用的依赖，每项设置都是一个环境变量。如果你的源代码不能离开你的网络，你的计划也不会。
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a
-            href={REPO_URL}
-            className="rounded-md border border-rule bg-surface-2 px-4 py-2 text-sm text-ink transition-colors hover:border-rule-strong hover:bg-surface-3"
-          >
-            阅读源代码
-          </a>
-          <Link href={localePath('zh-CN', '/guide')} className="text-sm text-accent underline">
-            或者从指南开始
-          </Link>
-        </div>
-      </Band>
-
-      <Band>
-        <h2 className="text-xl font-medium tracking-[-0.02em] text-ink">它现在的真实状态</h2>
-        <p className="mt-3 max-w-[62ch] text-base leading-[1.65] text-ink-muted">
-          预览早期版（pre-alpha），这一点值得直说。规划、绘图、实时协作、智能体接口、分享、导出，以及管理工作区和账号，都已可用。它从不发送邮件，所以邀请就是一个由你转交的链接；社交账号登录尚未实现。请导出你的计划，导出功能就是为此而设的。
-        </p>
-      </Band>
-    </>
-  );
+  return <HomePage locale={locale} copy={copy} />;
 }
