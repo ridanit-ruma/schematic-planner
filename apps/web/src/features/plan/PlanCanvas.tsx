@@ -257,6 +257,7 @@ export function PlanCanvas({
   const arm = useStore(store, (state) => state.arm);
   const selectEdge = useStore(store, (state) => state.selectEdge);
   const highlight = useStore(store, (state) => state.highlight);
+  const relating = useStore(store, (state) => state.related !== null);
   const selectComment = useStore(store, (state) => state.selectComment);
   const comments = useStore(store, (state) => state.comments);
   // Settled notes are out of the way by default and brought back on request:
@@ -479,6 +480,36 @@ export function PlanCanvas({
   // than wherever the viewport happens to be centred.
   const [pointer, setPointer] = useState<Position>({ x: 0, y: 0 });
   const [under, setUnder] = useState<{ kind: 'node' | 'edge'; id: string } | null>(null);
+
+  /*
+   * React Flow hands these to every node and every line as props, and each of
+   * those is memoised on them. Written inline they were new on every render of
+   * this component, so a render here — which a pointer moving over the canvas
+   * caused every frame — drew every node and every line again.
+   */
+  const onNodeClick = useCallback((_: unknown, node: { id: string }) => select(node.id), [select]);
+  const onEdgeClick = useCallback(
+    (_: unknown, edge: { id: string }) => selectEdge(edge.id),
+    [selectEdge],
+  );
+  const onNodeMouseEnter = useCallback(
+    (_: unknown, node: { id: string }) => highlight(node.id, 'node'),
+    [highlight],
+  );
+  const onEdgeMouseEnter = useCallback(
+    (_: unknown, edge: { id: string }) => highlight(edge.id, 'edge'),
+    [highlight],
+  );
+  const onMouseLeavePart = useCallback(() => highlight(null), [highlight]);
+  const onPartContextMenu = useCallback(
+    (kind: 'node' | 'edge') => (event: { clientX: number; clientY: number }, part: { id: string }) => {
+      setUnder({ kind, id: part.id });
+      setPointer(screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+    },
+    [screenToFlowPosition],
+  );
+  const onNodeContextMenu = useMemo(() => onPartContextMenu('node'), [onPartContextMenu]);
+  const onEdgeContextMenu = useMemo(() => onPartContextMenu('edge'), [onPartContextMenu]);
 
   /**
    * Someone else's in-flight drag overrides the stored position for that node.
@@ -1334,6 +1365,7 @@ export function PlanCanvas({
     <div
       ref={wrapper}
       className="relative h-full w-full"
+      data-relating={relating ? '' : undefined}
       onPointerMove={(event) => {
         const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
         hover.current = at;
@@ -1438,18 +1470,18 @@ export function PlanCanvas({
         zoomOnPinch
         zoomOnDoubleClick={false}
         deleteKeyCode={readOnly ? null : DELETE_KEYS}
-        onNodeClick={(_, node) => select(node.id)}
-        onEdgeClick={(_, edge) => selectEdge(edge.id)}
+        onNodeClick={onNodeClick}
+        onEdgeClick={onEdgeClick}
         onPaneClick={() => {
           select(null);
           selectComment(null);
         }}
         // React Flow's own hover events rather than a handler on every node:
         // one subscription instead of several hundred.
-        onNodeMouseEnter={(_, node) => highlight(node.id, 'node')}
-        onNodeMouseLeave={() => highlight(null)}
-        onEdgeMouseEnter={(_, edge) => highlight(edge.id, 'edge')}
-        onEdgeMouseLeave={() => highlight(null)}
+        onNodeMouseEnter={onNodeMouseEnter}
+        onNodeMouseLeave={onMouseLeavePart}
+        onEdgeMouseEnter={onEdgeMouseEnter}
+        onEdgeMouseLeave={onMouseLeavePart}
         nodesDraggable={!readOnly}
         nodesConnectable={!readOnly}
         elementsSelectable
@@ -1486,14 +1518,8 @@ export function PlanCanvas({
           setUnder(null);
           setPointer(screenToFlowPosition({ x: event.clientX, y: event.clientY }));
         }}
-        onNodeContextMenu={(event, node) => {
-          setUnder({ kind: 'node', id: node.id });
-          setPointer(screenToFlowPosition({ x: event.clientX, y: event.clientY }));
-        }}
-        onEdgeContextMenu={(event, edge) => {
-          setUnder({ kind: 'edge', id: edge.id });
-          setPointer(screenToFlowPosition({ x: event.clientX, y: event.clientY }));
-        }}
+        onNodeContextMenu={onNodeContextMenu}
+        onEdgeContextMenu={onEdgeContextMenu}
       >
         {/* A drafting grid: a fine division inside a coarse one. The fine one is
             the step a drag lands on, so the lines are where the nodes go. */}

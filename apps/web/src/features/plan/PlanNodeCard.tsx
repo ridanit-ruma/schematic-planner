@@ -142,7 +142,7 @@ function Card({ id, data, selected }: NodeProps<PlanFlowNode>) {
   // One value each. A node re-renders when its own answer changes and not
   // when somebody else's does.
   const arrivedAt = usePlanStore((state) => state.arrivals.get(id));
-  const dimmed = usePlanStore((state) => state.related !== null && !state.related.has(id));
+  const kin = usePlanStore((state) => state.related?.has(id) === true);
   const armed = usePlanStore((state) => state.armed === id);
   const editable = usePlanStore((state) => state.editable);
   const resizeNode = usePlanStore((state) => state.resizeNode);
@@ -152,7 +152,7 @@ function Card({ id, data, selected }: NodeProps<PlanFlowNode>) {
   const border = kind === undefined ? UNKNOWN_BORDER : LOOK_BORDER[kind.look];
   const sizeNode = usePlanStore((state) => state.sizeNode);
   const toggleTask = usePlanStore((state) => state.toggleTask);
-  const attention = cn(arrivedAt !== undefined && 'plan-arrive', dimmed && 'plan-dim');
+  const attention = cn(arrivedAt !== undefined && 'plan-arrive', 'plan-dimmable', kin && 'plan-kin');
   // Its place in the sweep. The animation fills backwards, so a card waiting
   // its turn is already invisible rather than flashing on and starting over.
   const entrance = arrivedAt === undefined ? undefined : { animationDelay: `${arrivedAt}ms` };

@@ -313,9 +313,13 @@
 
 /* Stepped back, not hidden: the shape of the whole plan stays readable while
    one thread of it is being followed. */
-.plan-dim {
-  opacity: 0.28;
+.plan-dimmable {
   transition: opacity 120ms ease-out;
+}
+/* Set once on the canvas, so following a thread redraws the few parts on it
+   and not every part beside it. */
+[data-relating] .plan-dimmable:not(.plan-kin) {
+  opacity: 0.28;
 }
 
 @media (prefers-reduced-motion: reduce) {
