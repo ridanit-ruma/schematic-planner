@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type * as M from 'mdast';
 import { gfmToMarkdown } from 'mdast-util-gfm';
+import { mathToMarkdown } from 'mdast-util-math';
 import { toMarkdown, type Handle, type Options } from 'mdast-util-to-markdown';
 
 /*
@@ -60,7 +61,10 @@ const OPTIONS: Options = {
   join: [
     (left, right) => (left.type === 'paragraph' && right.type === 'thematicBreak' ? 1 : undefined),
   ],
-  extensions: [gfmToMarkdown({ tablePipeAlign: false })],
+  extensions: [
+    gfmToMarkdown({ tablePipeAlign: false }),
+    mathToMarkdown({ singleDollarTextMath: false }),
+  ],
   handlers: { callout, details } as unknown as Options['handlers'],
 };
 
@@ -151,6 +155,8 @@ function blockOut(node: JSONContent): M.BlockContent | null {
     }
     case 'horizontalRule':
       return { type: 'thematicBreak' };
+    case 'mathBlock':
+      return { type: 'math', value: String(attrs['latex'] ?? '') };
     case 'image': {
       const attrs = node.attrs ?? {};
       return {
@@ -300,6 +306,10 @@ function leaf(run: Run, inTable: boolean): M.PhrasingContent | null {
   if (run.node.type === 'hardBreak') {
     // A table row is one line; `<br>` is how GFM tables break one.
     return inTable ? { type: 'html', value: '<br>' } : { type: 'break' };
+  }
+  if (run.node.type === 'mathInline') {
+    const latex = String(run.node.attrs?.['latex'] ?? '');
+    return latex === '' ? null : { type: 'inlineMath', value: latex };
   }
   const value = run.node.text ?? '';
   if (value === '') return null;

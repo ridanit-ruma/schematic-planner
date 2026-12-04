@@ -35,6 +35,8 @@ const BODY = [
   '| a | b |\n| - | - |\n| 1 | 2 |',
   '<details>\n<summary>More</summary>\n\nHidden.\n\n</details>',
   '![image](a.png)',
+  'Inline $$x^2$$ math.',
+  '$$\na + b\n$$',
 ].join('\n\n');
 
 describe('a body fragment', () => {

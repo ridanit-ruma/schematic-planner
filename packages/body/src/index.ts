@@ -3,6 +3,8 @@ export {
   bodySchema,
   Callout,
   RawMarkdown,
+  MathInline,
+  MathBlock,
   CALLOUT_VARIANTS,
   type CalloutVariant,
 } from './schema.js';

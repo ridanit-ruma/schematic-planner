@@ -125,6 +125,69 @@ export const Image = Node.create({
 });
 
 /**
+ * LaTeX inside a line: `$$x^2$$`. Held as its source; the browser renders it.
+ *
+ * Single dollars are not math, so a price written as `$5` stays text.
+ */
+export const MathInline = Node.create({
+  name: 'mathInline',
+  group: 'inline',
+  inline: true,
+  atom: true,
+
+  addAttributes() {
+    return { latex: { default: '' } };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'span[data-math-inline]',
+        getAttrs: (element) => ({ latex: element.getAttribute('data-latex') ?? '' }),
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const latex = node.attrs['latex'] as string;
+    return ['span', { 'data-math-inline': '', 'data-latex': latex }, latex];
+  },
+
+  renderText({ node }) {
+    return node.attrs['latex'] as string;
+  },
+});
+
+/** LaTeX on lines of its own, between a `$$` line above and one below. */
+export const MathBlock = Node.create({
+  name: 'mathBlock',
+  group: 'block',
+  atom: true,
+
+  addAttributes() {
+    return { latex: { default: '' } };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'div[data-math-block]',
+        getAttrs: (element) => ({ latex: element.getAttribute('data-latex') ?? '' }),
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const latex = node.attrs['latex'] as string;
+    return ['div', { 'data-math-block': '', 'data-latex': latex }, latex];
+  },
+
+  renderText({ node }) {
+    return node.attrs['latex'] as string;
+  },
+});
+
+/**
  * Inline code that can sit inside a link or bold text, as it can in Markdown
  * (`[`api`](…)`). Tiptap's default excludes every other mark, which would turn
  * such a line into something the schema cannot hold.
@@ -144,7 +207,9 @@ const HeaderCell = TableHeader.extend({ content: 'paragraph' });
  * editor is bound to.
  */
 export function bodyExtensions(
-  overrides: Partial<Record<'callout' | 'rawMarkdown' | 'details', AnyExtension>> = {},
+  overrides: Partial<
+    Record<'callout' | 'rawMarkdown' | 'details' | 'mathInline' | 'mathBlock', AnyExtension>
+  > = {},
 ): AnyExtension[] {
   return [
     StarterKit.configure({
@@ -172,6 +237,8 @@ export function bodyExtensions(
     overrides.callout ?? Callout,
     overrides.rawMarkdown ?? RawMarkdown,
     Image,
+    overrides.mathInline ?? MathInline,
+    overrides.mathBlock ?? MathBlock,
   ];
 }
 

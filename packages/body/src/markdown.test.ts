@@ -58,6 +58,12 @@ const CANONICAL: Record<string, string> = {
   'image between paragraphs': 'Before.\n\n![](/api/files/abc/a.png)\n\nAfter.',
   'image in a quote': '> ![alt](a.png)',
   'raw html': '<div align="center">centred</div>',
+  'inline math': 'Energy is $$E = mc^2$$ here.',
+  'inline math in bold': '**sum $$a + b$$ total**',
+  'math block': '$$\n\\int_0^1 x^2 \\, dx\n$$',
+  'math between blocks': '# Area\n\nBefore.\n\n$$\na^2 + b^2 = c^2\n$$\n\n- after',
+  'math in a list': '- item\n  $$\n  x\n  $$',
+  prices: 'It costs $5 and $10.',
   'mixed document':
     '# Plan\n\nIntro with **bold**.\n\n- [ ] first\n- [x] second\n\n> [!note] Heads up\n> Read this.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n<details>\n<summary>Why</summary>\n\nBecause.\n\n</details>',
 };
@@ -130,6 +136,49 @@ describe('an image on a line of its own', () => {
     expect(json.content).toEqual([
       { type: 'image', attrs: { src: '/api/files/t/a.png', alt: 'alt', title: 'Caption' } },
     ]);
+  });
+});
+
+describe('math', () => {
+  it('reads $$ in a line as inline math and $$ lines as a block', () => {
+    const json = markdownToJSON('Area $$\\pi r^2$$.\n\n$$\nx^2\n$$\n\nAfter.');
+    expect(json.content).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Area ' },
+          { type: 'mathInline', attrs: { latex: '\\pi r^2' } },
+          { type: 'text', text: '.' },
+        ],
+      },
+      { type: 'mathBlock', attrs: { latex: 'x^2' } },
+      { type: 'paragraph', content: [{ type: 'text', text: 'After.' }] },
+    ]);
+  });
+
+  it('reads a math block inside a list item', () => {
+    const item = markdownToJSON(CANONICAL['math in a list']!).content?.[0]?.content?.[0];
+    expect(item?.content?.[1]).toEqual({ type: 'mathBlock', attrs: { latex: 'x' } });
+  });
+
+  it('leaves single dollars as text', () => {
+    expect(markdownToJSON('It costs $5 and $10.').content).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: 'It costs $5 and $10.' }] },
+    ]);
+  });
+
+  it('keeps text with $$ in it text', () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a $$b$$ c' }] }],
+    };
+    expect(markdownToJSON(jsonToMarkdown(doc))).toEqual(doc);
+  });
+
+  it('keeps a math block with meta as source', () => {
+    const markdown = '$$ tex\nx\n$$';
+    expect(markdownToJSON(markdown).content?.[0]?.type).toBe('rawMarkdown');
+    expect(roundTrip(markdown)).toBe(markdown);
   });
 });
 
