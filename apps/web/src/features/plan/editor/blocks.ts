@@ -1,8 +1,10 @@
 import type { Editor, Range } from '@tiptap/core';
 import {
   AlertCircle,
+  ChartColumn,
   ChevronRight,
   Code,
+  Frame,
   Heading1,
   Heading2,
   Heading3,
@@ -10,7 +12,9 @@ import {
   ListChecks,
   ListOrdered,
   Minus,
+  Network,
   Quote,
+  Sigma,
   Table,
   Type,
   type LucideIcon,
@@ -110,7 +114,55 @@ export const BLOCKS: readonly Block[] = [
     aliases: ['callout', 'note', 'tip', 'warning', 'admonition'],
     run: (e, r) => chain(e, r).wrapIn('callout', { variant: 'note' }).run(),
   },
+  {
+    id: 'chart',
+    icon: ChartColumn,
+    aliases: ['chart', 'graph', 'bar', 'line', 'pie', 'plot'],
+    run: (e, r) =>
+      chain(e, r).setCodeBlock({ language: 'chart' }).insertContent(SAMPLE_CHART).run(),
+  },
+  {
+    id: 'diagram',
+    icon: Network,
+    aliases: ['mermaid', 'diagram', 'flowchart', 'sequence', 'gantt'],
+    run: (e, r) =>
+      chain(e, r).setCodeBlock({ language: 'mermaid' }).insertContent(SAMPLE_DIAGRAM).run(),
+  },
+  {
+    id: 'math',
+    icon: Sigma,
+    aliases: ['math', 'latex', 'katex', 'equation', 'formula', '$$'],
+    run: (e, r) =>
+      chain(e, r)
+        .insertContent({ type: 'mathBlock', attrs: { latex: '' } })
+        .run(),
+  },
+  {
+    id: 'embed',
+    icon: Frame,
+    aliases: ['embed', 'plan', '![['],
+    // Opens the same picker `![[` does.
+    run: (e, r) => chain(e, r).insertContent('![[').run(),
+  },
 ];
+
+/** What a new chart starts as: something that draws, to be edited into the real one. */
+const SAMPLE_CHART = `{
+  "kind": "bar",
+  "title": "Chart",
+  "x": "label",
+  "series": [{ "key": "value", "label": "Value" }],
+  "data": [
+    { "label": "A", "value": 3 },
+    { "label": "B", "value": 5 },
+    { "label": "C", "value": 2 }
+  ]
+}`;
+
+const SAMPLE_DIAGRAM = `flowchart LR
+  A[Start] --> B{Decide}
+  B -->|yes| C[Do it]
+  B -->|no| D[Leave it]`;
 
 /** The blocks matching what was typed after `/`, in the reader's language or by alias. */
 export function matchBlocks(query: string, labels: Messages['editor']['blocks']): Block[] {

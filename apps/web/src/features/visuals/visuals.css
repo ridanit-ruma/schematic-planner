@@ -1,0 +1,152 @@
+/*
+ * Charts, diagrams and embedded plans drawing themselves in.
+ *
+ * Every entrance waits, paused on its first frame, until its figure has been
+ * scrolled into view (`is-shown`), and each kind of mark has its own way in:
+ * bars rise from their baseline one after another, a pie is swept round from
+ * twelve o'clock, a line is drawn along its length, points pop, an area is
+ * wiped across, heatmap cells ripple out from a corner. A figure drawn with
+ * motion off carries no entrances at all, so it simply is there.
+ */
+
+.visual-figure [data-enter] {
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+.visual-figure.is-shown [data-enter] {
+  animation-play-state: running;
+}
+
+@keyframes visual-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes visual-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes visual-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes visual-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes visual-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A diagram's parts settle into place, as a plan's do on the canvas. */
+@keyframes visual-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.visual-figure [data-enter='rise'] {
+  animation-name: visual-rise;
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.visual-figure [data-enter='grow'] {
+  animation-name: visual-grow;
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.visual-figure [data-enter='pop'] {
+  animation-name: visual-pop;
+  animation-duration: 380ms;
+  animation-timing-function: ease-out;
+}
+
+.visual-figure [data-enter='fade'] {
+  animation-name: visual-fade;
+  animation-duration: 420ms;
+  animation-timing-function: ease-out;
+}
+
+.visual-figure [data-enter='draw'] {
+  stroke-dasharray: 1;
+  animation-name: visual-draw;
+  animation-duration: 900ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* The pie's sweep and the area's wipe: one mask or clip for the whole layer. */
+.visual-figure [data-enter='sweep'] {
+  stroke-dasharray: 1;
+  animation-name: visual-draw;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+
+.visual-figure [data-enter='wipe'] {
+  animation-name: visual-grow;
+  animation-timing-function: ease-in-out;
+}
+
+.visual-figure [data-enter='settle'] {
+  animation-name: visual-settle;
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.visual-figure svg text {
+  font-family: inherit;
+}
+
+/* Mermaid draws its own SVG; let it fill the column without blowing past it. */
+.mermaid-figure svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+.math-figure .katex-display {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
