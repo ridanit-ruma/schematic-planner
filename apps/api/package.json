@@ -27,6 +27,7 @@
     "@nestjs/throttler": "catalog:",
     "@prisma/adapter-pg": "catalog:",
     "@prisma/client": "catalog:",
+    "@schematic/charts": "workspace:*",
     "@schematic/exporter": "workspace:*",
     "@schematic/layout": "workspace:*",
     "@schematic/schema": "workspace:*",
