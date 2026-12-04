@@ -322,6 +322,16 @@
   opacity: 0.28;
 }
 
+/* The wide, invisible strokes that make a line easy to hover and grab. A
+   transparent stroke is still rasterised, and a plan of a few hundred lines
+   spent a third of every frame of a pan drawing nothing. Hidden is never
+   painted, and `stroke` (unlike the default `visibleStroke`) still hits. */
+.react-flow__edge-interaction,
+.plan-line-grip {
+  visibility: hidden;
+  pointer-events: stroke;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

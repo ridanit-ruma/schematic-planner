@@ -198,7 +198,7 @@ function Line({
   const selectEdge = usePlanStore((state) => state.selectEdge);
   const editable = usePlanStore((state) => state.editable);
   const routeEdge = usePlanStore((state) => state.routeEdge);
-  const highlight = usePlanStore((state) => state.highlight);
+  const hover = usePlanStore((state) => state.hover);
 
   const kind = data?.edge.kind ?? 'depends_on';
   const style = STYLE[kind] ?? STYLE['depends_on']!;
@@ -265,8 +265,8 @@ function Line({
               fill="none"
               stroke="transparent"
               strokeWidth={16}
+              className="plan-line-grip"
               style={{
-                pointerEvents: 'stroke',
                 cursor: run.axis === 'x' ? 'col-resize' : 'row-resize',
               }}
               onPointerDown={(event) => {
@@ -356,8 +356,8 @@ function Line({
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') selectEdge(id);
             }}
-            onMouseEnter={() => highlight(id, 'edge')}
-            onMouseLeave={() => highlight(null)}
+            onMouseEnter={() => hover(id, 'edge')}
+            onMouseLeave={() => hover(null)}
             className={
               cn(
                 'pointer-events-auto absolute cursor-pointer truncate rounded-sm border border-rule-strong',

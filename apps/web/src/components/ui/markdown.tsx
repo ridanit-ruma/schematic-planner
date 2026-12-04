@@ -1,7 +1,15 @@
 import { shapeForDisplay } from '@schematic/body';
 import { taskItems } from '@schematic/schema';
-import { memo } from 'react';
-import ReactMarkdown from 'react-markdown';
+import {
+  createContext,
+  memo,
+  useContext,
+  useDeferredValue,
+  useMemo,
+  type ComponentPropsWithoutRef,
+  type ReactElement,
+} from 'react';
+import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import { useT } from '@/i18n';
@@ -65,6 +73,121 @@ const STORED = '/api/files/';
 const remarkBody = () => (tree: Parameters<typeof shapeForDisplay>[0], file: { value: unknown }) =>
   shapeForDisplay(tree, String(file.value));
 
+type ListItemProps = ComponentPropsWithoutRef<'li'> & ExtraProps;
+
+/** What a task item needs from the card it is drawn in. */
+interface Tasks {
+  items: ReturnType<typeof taskItems>;
+  onToggleTask?: (index: number) => void;
+}
+const TasksContext = createContext<Tasks>({ items: [] });
+
+function ListItem({ children, className: liClass, node, ...rest }: ListItemProps) {
+  const t = useT();
+  const { items, onToggleTask } = useContext(TasksContext);
+  const marked = String(liClass ?? '').includes('task-list-item');
+  if (!marked) {
+    return (
+      <li className={liClass} {...rest}>
+        {children}
+      </li>
+    );
+  }
+
+  // Which box this is, by where it sits in the source. An ordinal
+  // taken from render order is wrong the moment React renders twice.
+  const start = node?.position?.start?.offset ?? -1;
+  const index = items.findIndex((item) => item.at >= start);
+  const item = index === -1 ? undefined : items[index];
+
+  return (
+    <li className={cn(liClass, '-ml-4 flex list-none items-start gap-1.5')} {...rest}>
+      <input
+        type="checkbox"
+        checked={item?.checked ?? false}
+        disabled={onToggleTask === undefined || item === undefined}
+        aria-label={item?.label || t.ui.markdown.task}
+        // Otherwise ticking a box in a note also opens its editor, and
+        // the answer is lost under a textarea.
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+        onChange={() => {
+          if (item !== undefined) onToggleTask?.(index);
+        }}
+        className="mt-0.5 size-3 shrink-0 accent-accent"
+      />
+      <span className="min-w-0 flex-1">{children}</span>
+    </li>
+  );
+}
+
+const COMPONENTS: Components = {
+  a: ({ href, children, node: _node, ...rest }) =>
+    // urlTransform blanks a scheme that is not allowed, and an anchor
+    // with an empty href is a link back to this page — a working link to
+    // somewhere the writer did not choose. So there is no anchor at all:
+    // the words stay, the link does not.
+    href === undefined || href === '' ? (
+      <span>{children}</span>
+    ) : (
+      // Somebody else's plan is somebody else's link.
+      <a {...rest} href={href} target="_blank" rel="noreferrer noopener nofollow">
+        {children}
+      </a>
+    ),
+  img: ({ src, alt }) => {
+    const url = typeof src === 'string' ? src : '';
+    if (!url.startsWith(STORED)) {
+      return url === '' ? (
+        <span>{alt}</span>
+      ) : (
+        <a href={url} target="_blank" rel="noreferrer noopener nofollow">
+          {alt === undefined || alt === '' ? url : alt}
+        </a>
+      );
+    }
+    // A fixed height, so the card measured on the server is the card drawn.
+    return (
+      <img
+        src={url}
+        alt={alt ?? ''}
+        loading="lazy"
+        className="block h-40 w-full rounded-sm bg-surface-3 object-contain"
+      />
+    );
+  },
+  li: ListItem,
+};
+
+const PLUGINS = [remarkGfm, remarkBody];
+const urlTransform = (url: string): string => safeUrl(url) ?? '';
+
+/**
+ * Bodies already parsed, by their text. A canvas mounts a card each time it
+ * scrolls into view, and parsing every body again on the way was most of what
+ * moving around a large plan cost. What is kept depends on the text alone:
+ * whatever differs between cards arrives through `TasksContext`.
+ */
+const drawn = new Map<string, ReactElement>();
+const DRAWN_KEPT = 500;
+
+function draw(body: string): ReactElement {
+  let element = drawn.get(body);
+  if (element === undefined) {
+    element = ReactMarkdown({
+      children: body,
+      remarkPlugins: PLUGINS,
+      allowedElements: ALLOWED,
+      unwrapDisallowed: true,
+      urlTransform,
+      components: COMPONENTS,
+    });
+    if (drawn.size >= DRAWN_KEPT) drawn.delete(drawn.keys().next().value as string);
+    drawn.set(body, element);
+  }
+  return element;
+}
+
 /**
  * Markdown, as React elements.
  *
@@ -74,18 +197,26 @@ const remarkBody = () => (tree: Parameters<typeof shapeForDisplay>[0], file: { v
  *
  * `onToggleTask` is what makes a checkbox live. Without it the boxes are drawn
  * disabled, which is what a reader of a shared plan gets.
+ *
+ * `deferred` draws a body not parsed yet a moment later, in work that yields to
+ * the page. A canvas opening mounts every card once to measure it, most of
+ * them only to put them away again, and parsing all of their bodies in that
+ * one task froze the page for as long as it took.
  */
 function Rendered({
-  body,
+  body: written,
   onToggleTask,
   className,
+  deferred = false,
 }: {
   body: string;
   onToggleTask?: (index: number) => void;
   className?: string;
+  deferred?: boolean;
 }) {
-  const t = useT();
-  const items = taskItems(body);
+  const later = useDeferredValue(written, drawn.has(written) ? written : '');
+  const body = deferred ? later : written;
+  const tasks = useMemo(() => ({ items: taskItems(body), onToggleTask }), [body, onToggleTask]);
 
   return (
     <div
@@ -105,86 +236,7 @@ function Rendered({
         className,
       )}
     >
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkBody]}
-        allowedElements={ALLOWED}
-        unwrapDisallowed
-        urlTransform={(url) => safeUrl(url) ?? ''}
-        components={{
-          a: ({ href, children, ...rest }) =>
-            // urlTransform blanks a scheme that is not allowed, and an anchor
-            // with an empty href is a link back to this page — a working link to
-            // somewhere the writer did not choose. So there is no anchor at all:
-            // the words stay, the link does not.
-            href === undefined || href === '' ? (
-              <span>{children}</span>
-            ) : (
-              // Somebody else's plan is somebody else's link.
-              <a {...rest} href={href} target="_blank" rel="noreferrer noopener nofollow">
-                {children}
-              </a>
-            ),
-          img: ({ src, alt }) => {
-            const url = typeof src === 'string' ? src : '';
-            if (!url.startsWith(STORED)) {
-              return url === '' ? (
-                <span>{alt}</span>
-              ) : (
-                <a href={url} target="_blank" rel="noreferrer noopener nofollow">
-                  {alt === undefined || alt === '' ? url : alt}
-                </a>
-              );
-            }
-            // A fixed height, so the card measured on the server is the card drawn.
-            return (
-              <img
-                src={url}
-                alt={alt ?? ''}
-                loading="lazy"
-                className="block h-40 w-full rounded-sm bg-surface-3 object-contain"
-              />
-            );
-          },
-          li: ({ children, className: liClass, node, ...rest }) => {
-            const marked = String(liClass ?? '').includes('task-list-item');
-            if (!marked) {
-              return (
-                <li className={liClass} {...rest}>
-                  {children}
-                </li>
-              );
-            }
-
-            // Which box this is, by where it sits in the source. An ordinal
-            // taken from render order is wrong the moment React renders twice.
-            const start = node?.position?.start?.offset ?? -1;
-            const index = items.findIndex((item) => item.at >= start);
-            const item = index === -1 ? undefined : items[index];
-
-            return (
-              <li className={cn(liClass, '-ml-4 flex list-none items-start gap-1.5')} {...rest}>
-                <input
-                  type="checkbox"
-                  checked={item?.checked ?? false}
-                  disabled={onToggleTask === undefined || item === undefined}
-                  aria-label={item?.label || t.ui.markdown.task}
-                  // Otherwise ticking a box in a note also opens its editor, and
-                  // the answer is lost under a textarea.
-                  onClick={(event) => event.stopPropagation()}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onChange={() => {
-                    if (item !== undefined) onToggleTask?.(index);
-                  }}
-                  className="mt-0.5 size-3 shrink-0 accent-accent"
-                />
-                <span className="min-w-0 flex-1">{children}</span>
-              </li>
-            );
-          },
-        }}
-      >
-        {body}
-      </ReactMarkdown>
+      <TasksContext value={tasks}>{draw(body)}</TasksContext>
     </div>
   );
 }

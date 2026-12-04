@@ -7,7 +7,7 @@ import {
   planOpsSchema,
 } from '@schematic/schema';
 import { applyOps, initializePlan, readPlanDoc } from '@schematic/ydoc';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 
 import { createPlanStore } from './plan-store';
@@ -107,6 +107,29 @@ describe('createPlanStore', () => {
 
     expect(bound.store.getState().related).toBeNull();
     expect(bound.store.getState().relatedTo).toBeNull();
+  });
+
+  it('lights a part only once the pointer rests on it, and a direct highlight wins', () => {
+    vi.useFakeTimers();
+    try {
+      const { bound } = seeded();
+      const state = () => bound.store.getState();
+
+      // Crossing: nothing lights for parts the pointer only passed over.
+      state().hover('ui');
+      state().hover('auth');
+      expect(state().relatedTo).toBeNull();
+      vi.advanceTimersByTime(90);
+      expect(state().relatedTo).toBe('auth');
+
+      // Leaving a line for its label: the pending "nothing" must not undo it.
+      state().hover(null);
+      state().highlight('ui');
+      vi.advanceTimersByTime(200);
+      expect(state().relatedTo).toBe('ui');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps pointing at something that is still there', () => {
