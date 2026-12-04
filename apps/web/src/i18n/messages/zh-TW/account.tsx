@@ -77,6 +77,16 @@ export const account: Messages['account'] = {
     changed: '密碼已變更',
     change: '變更密碼',
   },
+  motion: {
+    title: '動態效果',
+    all: '動畫',
+    allHint: 'Schematic Planner 中的所有動態效果。',
+    documents: '文件',
+    documentsHint: '圖表和示意圖會在捲動到時逐步繪製出來。',
+    plan: '計畫畫布',
+    planHint: '新的部件和連線出現時帶有動態效果。',
+    reduced: '你的系統要求減少動態效果，因此動畫保持關閉。',
+  },
   sessions: {
     title: '登入中的裝置',
     body: '結束你不認得的工作階段。目前這個工作階段不受影響。',

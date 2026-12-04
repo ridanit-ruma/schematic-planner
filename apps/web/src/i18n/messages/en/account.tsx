@@ -76,6 +76,16 @@ export const account = {
     changed: 'Password changed',
     change: 'Change password',
   },
+  motion: {
+    title: 'Motion',
+    all: 'Animations',
+    allHint: 'Movement across Schematic Planner.',
+    documents: 'Documents',
+    documentsHint: 'Charts and diagrams draw themselves in as you scroll to them.',
+    plan: 'Plan canvas',
+    planHint: 'New parts and lines arrive with movement.',
+    reduced: 'Your system asks for reduced motion, so animations stay off.',
+  },
   sessions: {
     title: 'Where you are signed in',
     body: 'End a session you do not recognise. This one stays.',

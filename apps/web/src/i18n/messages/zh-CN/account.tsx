@@ -77,6 +77,16 @@ export const account: Messages['account'] = {
     changed: '密码已修改',
     change: '修改密码',
   },
+  motion: {
+    title: '动效',
+    all: '动画',
+    allHint: 'Schematic Planner 中的所有动效。',
+    documents: '文档',
+    documentsHint: '图表和示意图会在滚动到时逐步绘制出来。',
+    plan: '计划画布',
+    planHint: '新的部件和连线出现时带有动效。',
+    reduced: '你的系统要求减少动态效果，因此动画保持关闭。',
+  },
   sessions: {
     title: '已登录的设备',
     body: '结束你不认识的会话。当前会话会保留。',

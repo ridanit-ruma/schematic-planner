@@ -79,6 +79,16 @@ export const account: Messages['account'] = {
     changed: 'パスワードを変更しました',
     change: 'パスワードを変更',
   },
+  motion: {
+    title: 'モーション',
+    all: 'アニメーション',
+    allHint: 'Schematic Planner 全体の動きです。',
+    documents: 'ドキュメント',
+    documentsHint: 'グラフや図は、スクロールして表示されたときに描かれながら現れます。',
+    plan: 'プランキャンバス',
+    planHint: '新しいパーツや線が動きとともに現れます。',
+    reduced: 'システムが視差効果を減らすよう求めているため、アニメーションはオフのままです。',
+  },
   sessions: {
     title: 'ログイン中のセッション',
     body: '心当たりのないセッションは終了してください。このセッションは残ります。',

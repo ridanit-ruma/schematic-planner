@@ -7,8 +7,11 @@ import './styles/index.css';
 
 import { App } from './App';
 import { initI18n } from './i18n';
+import { initMotion } from './lib/motion';
 
 // Applied before the first paint so the page never flashes the wrong theme.
+// The same goes for motion: nothing switched off should move once on load.
+initMotion();
 
 const container = document.getElementById('root');
 if (container === null) throw new Error('missing #root');
