@@ -11,6 +11,7 @@ export const plan: Messages['plan'] = {
   files: {
     uploading: (count: number) => (count === 1 ? '正在上传文件…' : `正在上传 ${count} 个文件…`),
     overQuota: '这将超出你的存储上限。请在 设置 → 存储 中释放空间。',
+    overOwnersQuota: '这将超出该工作区所有者的存储上限。请让所有者释放空间。',
     tooLarge: '文件太大，无法附加。',
   },
   labels: {

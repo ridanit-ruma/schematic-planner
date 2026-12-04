@@ -21,6 +21,7 @@ export function AdminLayout() {
         </Tab>
         <Tab to="/admin/invitations">{t.admin.layout.tabInvitations}</Tab>
         <Tab to="/admin/people">{t.admin.layout.tabPeople}</Tab>
+        <Tab to="/admin/tiers">{t.admin.layout.tabTiers}</Tab>
       </div>
 
       <div className="mt-6">

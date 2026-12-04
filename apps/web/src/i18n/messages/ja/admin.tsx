@@ -9,6 +9,7 @@ export const admin: Messages['admin'] = {
     tabUsage: '利用状況',
     tabInvitations: '招待',
     tabPeople: 'ユーザー',
+    tabTiers: '容量区分',
   },
   actions: '操作',
   invitations: {
@@ -121,12 +122,33 @@ export const admin: Messages['admin'] = {
     suspendDescription:
       'すべての場所ですぐにログアウトされ、再びログインできなくなります。ワークスペース、プラン、履歴はそのまま残ります。',
     storage: (used: string, limit: string) => `${limit} 中 ${used} 使用`,
-    changeLimit: '保存容量の上限を変更',
-    limitTitle: (name: string) => `${name} さんの保存容量の上限`,
+    changeLimit: '保存容量を変更',
+    limitTitle: (name: string) => `${name} さんの保存容量`,
     limitDescription:
-      'すべてのプランを通じてアップロードできる容量です。上限を超えるアップロードは拒否されます。保存済みのファイルは削除されません。',
+      'このアカウントが所有するワークスペースのすべてが集計されます。プラン、その履歴、ファイルが含まれます。上限を超えると新しいプランとアップロードは拒否されますが、保存済みのものは削除されません。',
+    tierLabel: '容量区分',
+    defaultTier: (name: string) => `既定（${name}）`,
+    limitLabel: '個別の上限（MB）',
+    limitHint: '空欄にすると区分の上限を使います。',
+  },
+  tiers: {
+    documentTitle: '容量区分',
+    intro:
+      'すべてのアカウントはいずれかの区分に属し、区分がそのアカウントの所有するワークスペースに保存できる量を決めます。区分のないアカウントは既定の区分を使います。',
+    columns: { name: '区分', limit: '上限', accounts: 'アカウント' },
+    default: '既定',
+    add: '区分を追加',
+    edit: '編集',
+    remove: '削除',
+    newTitle: '新しい区分',
+    editTitle: (name: string) => `${name} を編集`,
+    nameLabel: '名前',
     limitLabel: '上限（MB）',
-    useDefault: '既定値を使う',
+    makeDefault: '区分のないアカウントの既定にする',
+    removeTitle: (name: string) => `${name} を削除しますか？`,
+    removeDescription:
+      'この区分のアカウントは既定の区分に移ります。保存済みのものは削除されません。',
+    defaultLocked: '既定の区分は削除できません。先に別の区分を既定にしてください。',
   },
   usage: {
     documentTitle: '利用状況',

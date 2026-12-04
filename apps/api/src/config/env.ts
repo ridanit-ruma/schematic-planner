@@ -66,7 +66,7 @@ const envSchema = z.object({
   /** Where uploaded avatars are written. Kept outside any served directory. */
   UPLOAD_DIR: text('./uploads'),
   AVATAR_MAX_BYTES: z.coerce.number().int().min(1024).default(2_097_152),
-  /** Per account, unless the account has its own limit. 500 MB. */
+  /** Per account, used only while no storage tier exists (the tiers decide after). 500 MB. */
   STORAGE_DEFAULT_LIMIT_BYTES: z.coerce.number().int().min(0).default(524_288_000),
   /** One attachment. 25 MB. */
   ATTACHMENT_MAX_BYTES: z.coerce.number().int().min(1024).default(26_214_400),

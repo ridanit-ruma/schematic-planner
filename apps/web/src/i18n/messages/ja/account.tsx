@@ -6,14 +6,27 @@ export const account: Messages['account'] = {
   storage: {
     documentTitle: 'ストレージ',
     intro:
-      'プランに入れた画像やファイルは、どのワークスペースのプランでもここに計上されます。プランを完全に削除すると、そのファイルも解放されます。',
+      '所有するワークスペースのすべてがここに集計されます。プランとそのバージョン・履歴、その中の画像やファイルが、誰が追加したかにかかわらず含まれます。プランを完全に削除すると、その分が空きます。',
     used: (used: string, limit: string) => `${limit} 中 ${used} 使用`,
     nearlyFull: 'ほぼいっぱいです。上限を超えるアップロードは拒否されます。',
     empty: {
       title: 'まだ何も保存されていません',
       body: '画像やファイルをプランやノードにドロップすると、ここに保管されます。',
     },
-    columns: { file: 'ファイル', plan: 'プラン', size: 'サイズ', added: '追加日', actions: '操作' },
+    columns: {
+      file: 'ファイル',
+      plan: 'プラン',
+      size: 'サイズ',
+      added: '追加日',
+      actions: '操作',
+      workspace: 'ワークスペース',
+      plans: 'プラン',
+      history: 'バージョン・履歴',
+      files: 'ファイル',
+    },
+    tier: (name: string) => `${name} 区分`,
+    workspacesTitle: 'ワークスペース別',
+    filesTitle: 'ファイル',
     inTrash: (title: string) => `${title}（ゴミ箱）`,
     remove: '削除',
     removeNote:

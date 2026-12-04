@@ -16,8 +16,9 @@ import { Transform } from 'node:stream';
 import { randomToken } from '../common/crypto.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
+import { overQuota, StorageService } from '../storage/storage.service.js';
 import { AccessService } from '../workspaces/access.service.js';
-import { fitsQuota, mimeOf, safeName, servedInline } from './storage.js';
+import { mimeOf, safeName, servedInline } from './storage.js';
 
 /** What the client is told about one stored file. */
 export interface AttachmentView {
@@ -29,16 +30,12 @@ export interface AttachmentView {
   readonly image: boolean;
 }
 
-export interface StorageUsage {
-  readonly used: number;
-  readonly limit: number;
-}
-
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * Files put into plans. The bytes are on disk under their token, the row says
- * what they are and whose storage they count against.
+ * what they are and who put them there. They count against the owner of the
+ * workspace they are in (see StorageService).
  */
 @Injectable()
 export class AttachmentsService {
@@ -47,26 +44,15 @@ export class AttachmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
+    private readonly storage: StorageService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {
     this.dir = resolve(config.uploads.dir, 'attachments');
   }
 
-  async usage(userId: string): Promise<StorageUsage> {
-    const [user, sum] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { storageLimitBytes: true } }),
-      this.prisma.attachment.aggregate({ where: { uploaderId: userId }, _sum: { size: true } }),
-    ]);
-    const limit =
-      user?.storageLimitBytes == null
-        ? this.config.uploads.defaultLimitBytes
-        : Number(user.storageLimitBytes);
-    return { used: sum._sum.size ?? 0, limit };
-  }
-
   /**
    * Streams the request body to disk, refusing it while it is still arriving
-   * once it passes the per-file size or what is left of the account's limit, so
+   * once it passes the per-file size or what is left of the workspace owner's limit, so
    * nothing over the limit is ever held whole.
    */
   async upload(
@@ -80,10 +66,15 @@ export class AttachmentsService {
     const name = safeName(rawName);
     const max = this.config.uploads.attachmentMaxBytes;
 
-    const before = await this.usage(userId);
+    const workspaceId = await this.workspaceOf(planId);
+    if (declaredLength !== null && declaredLength > max) throw tooLarge(max);
+    const { owner, usage: before } = await this.storage.requireRoom(
+      userId,
+      workspaceId,
+      declaredLength ?? 1,
+    );
+    const own = owner === userId;
     const room = Math.min(max, before.limit - before.used);
-    if (declaredLength !== null) this.refuseOver(declaredLength, before, max);
-    if (room <= 0) throw overQuota(before);
 
     await mkdir(this.dir, { recursive: true });
     const token = randomToken(24);
@@ -95,7 +86,7 @@ export class AttachmentsService {
       transform: (chunk: Buffer, _encoding, done) => {
         size += chunk.length;
         if (size > room) {
-          done(size > max ? tooLarge(max) : overQuota(before));
+          done(size > max ? tooLarge(max) : overQuota(before, own));
           return;
         }
         done(null, chunk);
@@ -118,23 +109,25 @@ export class AttachmentsService {
 
     // Two uploads at once can each fit alone and not together. Checked again
     // with both counted; whichever finds the total over gives its file back.
-    const after = await this.usage(userId);
+    const after = await this.storage.usage(owner);
     if (after.used > after.limit) {
       await this.discard(token);
-      throw overQuota(before);
+      throw overQuota(after, own);
     }
 
     return view({ token, name, mime, size });
   }
 
+  /** What the account uses, and the files in the workspaces it pays for. */
   async list(userId: string) {
+    const usage = await this.storage.usage(userId);
     const rows = await this.prisma.attachment.findMany({
-      where: { uploaderId: userId },
+      where: { plan: { project: { workspaceId: { in: usage.workspaces.map((w) => w.id) } } } },
       orderBy: { createdAt: 'desc' },
       include: { plan: { select: { id: true, title: true, deletedAt: true } } },
     });
     return {
-      ...(await this.usage(userId)),
+      ...usage,
       files: rows.map((row) => ({
         ...view(row),
         planId: row.plan.id,
@@ -145,12 +138,17 @@ export class AttachmentsService {
     };
   }
 
-  /** Only the account a file counts against can take it back. */
+  /** Whoever uploaded a file, or the account it counts against, can take it back. */
   async remove(userId: string, token: string): Promise<{ ok: true }> {
     const row = await this.prisma.attachment.findUnique({ where: { token } });
     if (row === null) throw new NotFoundException('No such file');
-    if (row.uploaderId !== userId)
-      throw new ForbiddenException('Only whoever uploaded it can delete it');
+    if (
+      row.uploaderId !== userId &&
+      (await this.storage.billingOwner(await this.workspaceOf(row.planId))) !== userId
+    )
+      throw new ForbiddenException(
+        "Only whoever uploaded it or the workspace's owner can delete it",
+      );
     await this.discard(token);
     return { ok: true };
   }
@@ -196,9 +194,13 @@ export class AttachmentsService {
     return orphans.length;
   }
 
-  private refuseOver(length: number, usage: StorageUsage, max: number): void {
-    if (length > max) throw tooLarge(max);
-    if (!fitsQuota(usage.used, length, usage.limit)) throw overQuota(usage);
+  private async workspaceOf(planId: string): Promise<string> {
+    const plan = await this.prisma.plan.findUnique({
+      where: { id: planId },
+      select: { project: { select: { workspaceId: true } } },
+    });
+    if (plan === null) throw new NotFoundException('Plan not found');
+    return plan.project.workspaceId;
   }
 
   private async discard(token: string): Promise<void> {
@@ -220,14 +222,6 @@ function view(row: { token: string; name: string; mime: string; size: number }):
 
 function tooLarge(max: number): PayloadTooLargeException {
   return new PayloadTooLargeException({ message: 'That file is too large', reason: 'file', max });
-}
-
-function overQuota(usage: StorageUsage): PayloadTooLargeException {
-  return new PayloadTooLargeException({
-    message: 'That would pass your storage limit',
-    reason: 'quota',
-    ...usage,
-  });
 }
 
 async function head(path: string): Promise<Buffer> {

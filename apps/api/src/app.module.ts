@@ -17,6 +17,7 @@ import { PlansModule } from './plans/plans.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { TrashModule } from './trash/trash.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
 
 @Module({
@@ -52,6 +53,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     PrismaModule,
     AuthModule,
     WorkspacesModule,
+    StorageModule,
     ProjectsModule,
     FoldersModule,
     PlansModule,

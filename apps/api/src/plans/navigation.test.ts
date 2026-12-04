@@ -5,6 +5,7 @@ import type { CollabService } from '../collab/collab.service.js';
 import type { AccessService } from '../workspaces/access.service.js';
 import type { PlanDocumentsService } from './plan-documents.service.js';
 import type { VocabularyService } from '../projects/vocabulary.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { PlansService } from './plans.service.js';
 
 const at = new Date('2026-09-01T00:00:00Z');
@@ -64,6 +65,7 @@ function service(): PlansService {
     {} as CollabService,
     {} as PlanDocumentsService,
     {} as VocabularyService,
+    {} as StorageService,
   );
 }
 

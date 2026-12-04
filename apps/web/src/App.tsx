@@ -10,6 +10,7 @@ import { AccountSettingsPage } from '@/features/account/AccountSettingsPage';
 import { AdminLayout } from '@/features/admin/AdminLayout';
 import { InvitationsPage } from '@/features/admin/InvitationsPage';
 import { PeoplePage } from '@/features/admin/PeoplePage';
+import { TiersPage } from '@/features/admin/TiersPage';
 import { UsagePage } from '@/features/admin/UsagePage';
 import { SettingsLayout } from '@/features/account/SettingsLayout';
 import { AuthPage } from '@/features/auth/AuthPage';
@@ -34,7 +35,7 @@ import { WorkspaceLayout, WorkspacesProvider } from '@/features/workspaces/works
  *   /settings                            your account
  *   /settings/agents                     the keys your agents hold
  *   /settings/storage                    the files you have uploaded, against your limit
- *   /admin  /admin/invitations  /admin/people
+ *   /admin  /admin/invitations  /admin/people  /admin/tiers
  *                                        the instance, for whoever owns it
  *   /workspace/:slug/project/:slug/settings
  *   /workspace/:slug/members  /settings  /trash
@@ -96,6 +97,7 @@ export function App() {
             <Route index element={<UsagePage />} />
             <Route path="invitations" element={<InvitationsPage />} />
             <Route path="people" element={<PeoplePage />} />
+            <Route path="tiers" element={<TiersPage />} />
           </Route>
 
           <Route path="/workspace/:workspaceSlug" element={<WorkspaceLayout />}>

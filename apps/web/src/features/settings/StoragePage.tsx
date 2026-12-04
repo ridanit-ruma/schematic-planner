@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Empty, Problem, Spinner } from '@/components/ui/feedback';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { useT } from '@/i18n';
-import { storage, type StorageFile } from '@/lib/api';
+import { storage, type StorageFile, type StorageState } from '@/lib/api';
 import { cn, formatBytes, formatWhen } from '@/lib/utils';
 import { useDocumentTitle } from '@/lib/use-document-title';
 
@@ -13,15 +13,14 @@ import { useDocumentTitle } from '@/lib/use-document-title';
 const NEARLY_FULL = 0.9;
 
 /**
- * What this account stores, against its limit, and the files that make it up,
- * largest first, since freeing space is what someone comes here for.
+ * What the workspaces this account owns store, against its limit: per workspace,
+ * then the files, largest first, since freeing space is what someone comes here
+ * for.
  */
 export function StoragePage() {
   const t = useT();
   useDocumentTitle(t.account.storage.documentTitle);
-  const [state, setState] = useState<{ used: number; limit: number; files: StorageFile[] } | null>(
-    null,
-  );
+  const [state, setState] = useState<StorageState | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const reload = (): void => {
@@ -59,6 +58,11 @@ export function StoragePage() {
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-sm font-medium text-ink">
             {t.account.storage.used(formatBytes(state.used), formatBytes(state.limit))}
+            {state.tier === null ? null : (
+              <span className="ml-2 text-xs font-normal text-ink-muted">
+                {t.account.storage.tier(state.tier.name)}
+              </span>
+            )}
           </h2>
           <span className="text-xs text-ink-muted">{Math.round(share * 100)}%</span>
         </div>
@@ -82,6 +86,43 @@ export function StoragePage() {
 
       {error !== null ? <Problem error={error} /> : null}
 
+      {state.workspaces.length === 0 ? null : (
+        <section className="space-y-2">
+          <h2 className="text-sm font-medium text-ink">{t.account.storage.workspacesTitle}</h2>
+          <Table>
+            <THead>
+              <TH>{t.account.storage.columns.workspace}</TH>
+              <TH className="w-24" align="right">
+                {t.account.storage.columns.plans}
+              </TH>
+              <TH className="w-28" align="right" hide="sm">
+                {t.account.storage.columns.history}
+              </TH>
+              <TH className="w-24" align="right" hide="sm">
+                {t.account.storage.columns.files}
+              </TH>
+            </THead>
+            <tbody>
+              {state.workspaces.map((workspace) => (
+                <TR key={workspace.id}>
+                  <TD className="truncate text-ink">{workspace.name}</TD>
+                  <TD align="right" className="text-xs text-ink-muted">
+                    {formatBytes(workspace.plans)}
+                  </TD>
+                  <TD align="right" className="text-xs text-ink-muted" hide="sm">
+                    {formatBytes(workspace.history)}
+                  </TD>
+                  <TD align="right" className="text-xs text-ink-muted" hide="sm">
+                    {formatBytes(workspace.files)}
+                  </TD>
+                </TR>
+              ))}
+            </tbody>
+          </Table>
+        </section>
+      )}
+
+      <h2 className="text-sm font-medium text-ink">{t.account.storage.filesTitle}</h2>
       {files.length === 0 ? (
         <Empty title={t.account.storage.empty.title} body={t.account.storage.empty.body} />
       ) : (

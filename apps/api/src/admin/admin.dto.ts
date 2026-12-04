@@ -13,7 +13,18 @@ export type CreateInviteInput = z.infer<typeof createInviteSchema>;
 export const updateAccountSchema = z.object({
   instanceRole: z.enum(['OWNER', 'MEMBER']).optional(),
   suspended: z.boolean().optional(),
-  /** Bytes of attachments the account may hold; null returns it to the default. */
+  /** An override of the tier's limit, in bytes; null returns the account to its tier. */
   storageLimitBytes: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+  /** Which tier the account is in; null puts it in the default tier. */
+  storageTierId: z.string().min(1).nullable().optional(),
 });
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
+
+export const tierSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  limitBytes: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  isDefault: z.boolean().optional(),
+});
+export type TierInput = z.infer<typeof tierSchema>;
+export const updateTierSchema = tierSchema.partial();
+export type UpdateTierInput = z.infer<typeof updateTierSchema>;

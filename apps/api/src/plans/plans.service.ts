@@ -43,6 +43,7 @@ import { randomToken } from '../common/crypto.js';
 import { PrismaService } from '../common/prisma.service.js';
 import { CollabService } from '../collab/collab.service.js';
 import { hiddenFolderIds, outsideFolders } from '../folders/folder-tree.js';
+import { StorageService } from '../storage/storage.service.js';
 import { AccessService } from '../workspaces/access.service.js';
 import { VocabularyService } from '../projects/vocabulary.service.js';
 import type { Role } from '../workspaces/roles.js';
@@ -157,6 +158,7 @@ export class PlansService {
     private readonly collab: CollabService,
     private readonly documents: PlanDocumentsService,
     private readonly vocabulary: VocabularyService,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -396,7 +398,9 @@ export class PlansService {
     input: CreatePlanInput,
     actor: ChangeActor = { userId },
   ): Promise<PlanDoc> {
-    await this.access.requireProject(userId, projectId, 'EDITOR');
+    const project = await this.access.requireProject(userId, projectId, 'EDITOR');
+    // A full workspace takes no new plans; the ones it has stay editable.
+    await this.storage.requireRoom(userId, project.workspaceId, 1);
     if (input.type === 'document' && input.spec !== undefined) {
       throw new BadRequestException('A document has no nodes or lines to start with; give it text');
     }

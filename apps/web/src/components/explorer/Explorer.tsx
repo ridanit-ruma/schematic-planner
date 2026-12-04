@@ -42,6 +42,7 @@ import { AccountRow } from './AccountRow';
 import type { ExplorerHandle } from './explorer-context';
 import { IconButton } from './IconButton';
 import { ResizeGrip } from './ResizeGrip';
+import { uploadProblem } from '@/features/plan/attachments';
 import {
   currentProject,
   isWithin,
@@ -286,13 +287,11 @@ export function Explorer({ handle }: { handle: Ref<ExplorerHandle> }) {
     void act(async () => {
       switch (request.kind) {
         case 'plan': {
-          const made = await plans.create(
-            request.projectId,
-            name,
-            '',
-            request.folderId,
-            request.type,
-          );
+          const made = await plans
+            .create(request.projectId, name, '', request.folderId, request.type)
+            .catch((cause: unknown) => {
+              throw uploadProblem(cause);
+            });
           void navigate(`/plan/${made.id}`);
           layout.settle();
           return;

@@ -5,14 +5,28 @@ import type { Messages } from '../en';
 export const account: Messages['account'] = {
   storage: {
     documentTitle: '儲存空間',
-    intro: '放入計畫中的圖片和檔案都計入這裡，無論計畫在哪個工作區。永久刪除計畫會釋出它的檔案。',
+    intro:
+      '你擁有的工作區中的一切都計入這裡：計畫、其版本和歷史，以及其中的圖片和檔案，無論是誰加入的。永久刪除計畫會釋出它佔用的空間。',
     used: (used: string, limit: string) => `已用 ${used}，共 ${limit}`,
     nearlyFull: '快滿了。超出上限的上傳會被拒絕。',
     empty: {
       title: '還沒有儲存任何檔案',
       body: '把圖片或檔案拖到計畫或節點上，就會保存在這裡。',
     },
-    columns: { file: '檔案', plan: '計畫', size: '大小', added: '加入時間', actions: '操作' },
+    columns: {
+      file: '檔案',
+      plan: '計畫',
+      size: '大小',
+      added: '加入時間',
+      actions: '操作',
+      workspace: '工作區',
+      plans: '計畫',
+      history: '版本和歷史',
+      files: '檔案',
+    },
+    tier: (name: string) => `${name} 等級`,
+    workspacesTitle: '依工作區',
+    filesTitle: '檔案',
     inTrash: (title: string) => `${title}（在垃圾桶中）`,
     remove: '刪除',
     removeNote: '刪除檔案會立即釋出空間。計畫中原本顯示它的位置會留下失效的圖片或連結。',

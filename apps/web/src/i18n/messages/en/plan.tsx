@@ -9,6 +9,8 @@ export const plan = {
   files: {
     uploading: (count: number) => (count === 1 ? 'Uploading a file…' : `Uploading ${count} files…`),
     overQuota: 'That would pass your storage limit. Free some space under Settings → Storage.',
+    overOwnersQuota:
+      'That would pass the storage limit of this workspace’s owner. Ask them to free some space.',
     tooLarge: 'That file is too large to attach.',
   },
   labels: {
