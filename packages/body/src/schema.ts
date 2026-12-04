@@ -1,5 +1,6 @@
 import { getSchema, mergeAttributes, Node, type AnyExtension } from '@tiptap/core';
 import { Code } from '@tiptap/extension-code';
+import { CodeBlock } from '@tiptap/extension-code-block';
 import { Details, DetailsContent, DetailsSummary } from '@tiptap/extension-details';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
@@ -125,6 +126,69 @@ export const Image = Node.create({
 });
 
 /**
+ * LaTeX inside a line: `$$x^2$$`. Held as its source; the browser renders it.
+ *
+ * Single dollars are not math, so a price written as `$5` stays text.
+ */
+export const MathInline = Node.create({
+  name: 'mathInline',
+  group: 'inline',
+  inline: true,
+  atom: true,
+
+  addAttributes() {
+    return { latex: { default: '' } };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'span[data-math-inline]',
+        getAttrs: (element) => ({ latex: element.getAttribute('data-latex') ?? '' }),
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const latex = node.attrs['latex'] as string;
+    return ['span', { 'data-math-inline': '', 'data-latex': latex }, latex];
+  },
+
+  renderText({ node }) {
+    return node.attrs['latex'] as string;
+  },
+});
+
+/** LaTeX on lines of its own, between a `$$` line above and one below. */
+export const MathBlock = Node.create({
+  name: 'mathBlock',
+  group: 'block',
+  atom: true,
+
+  addAttributes() {
+    return { latex: { default: '' } };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'div[data-math-block]',
+        getAttrs: (element) => ({ latex: element.getAttribute('data-latex') ?? '' }),
+      },
+    ];
+  },
+
+  renderHTML({ node }) {
+    const latex = node.attrs['latex'] as string;
+    return ['div', { 'data-math-block': '', 'data-latex': latex }, latex];
+  },
+
+  renderText({ node }) {
+    return node.attrs['latex'] as string;
+  },
+});
+
+/**
  * Inline code that can sit inside a link or bold text, as it can in Markdown
  * (`[`api`](…)`). Tiptap's default excludes every other mark, which would turn
  * such a line into something the schema cannot hold.
@@ -144,13 +208,20 @@ const HeaderCell = TableHeader.extend({ content: 'paragraph' });
  * editor is bound to.
  */
 export function bodyExtensions(
-  overrides: Partial<Record<'callout' | 'rawMarkdown' | 'details', AnyExtension>> = {},
+  overrides: Partial<
+    Record<
+      'callout' | 'rawMarkdown' | 'details' | 'mathInline' | 'mathBlock' | 'codeBlock' | 'image',
+      AnyExtension
+    >
+  > = {},
 ): AnyExtension[] {
   return [
     StarterKit.configure({
       // No Markdown form, so it would be lost on the first export.
       underline: false,
       code: false,
+      // Added below instead, so the browser can draw ```chart and ```mermaid.
+      codeBlock: false,
       // Collaboration brings its own history, and a trailing paragraph written
       // on open would be a write every viewer makes just by looking.
       undoRedo: false,
@@ -159,6 +230,7 @@ export function bodyExtensions(
       heading: { levels: [1, 2, 3, 4, 5, 6] },
     }),
     CodeInLinks,
+    overrides.codeBlock ?? CodeBlock,
     TaskList,
     TaskItem.configure({ nested: true }),
     Table.configure({ resizable: false }),
@@ -171,9 +243,13 @@ export function bodyExtensions(
     DetailsContent,
     overrides.callout ?? Callout,
     overrides.rawMarkdown ?? RawMarkdown,
-    Image,
+    overrides.image ?? Image,
+    overrides.mathInline ?? MathInline,
+    overrides.mathBlock ?? MathBlock,
   ];
 }
 
 /** The schema of a body, for code that has no editor. */
 export const bodySchema: Schema = getSchema(bodyExtensions());
+
+export { CodeBlock };

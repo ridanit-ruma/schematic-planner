@@ -3,7 +3,9 @@ import type { Node as PMNode, Schema } from '@tiptap/pm/model';
 import type * as M from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
+import { mathFromMarkdown } from 'mdast-util-math';
 import { gfm } from 'micromark-extension-gfm';
+import { math } from 'micromark-extension-math';
 
 import { bodySchema } from './schema.js';
 
@@ -28,7 +30,11 @@ interface Context {
 }
 
 export function parseMarkdown(markdown: string): M.Root {
-  return fromMarkdown(markdown, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  return fromMarkdown(markdown, {
+    // `$5 and $10` is two prices, not math: only `$$` opens it.
+    extensions: [gfm(), math({ singleDollarTextMath: false })],
+    mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
+  });
 }
 
 /**
@@ -166,6 +172,10 @@ function block(node: M.RootContent, context: Context): JSONContent[] {
     }
     case 'table':
       return [table(node)];
+    case 'math':
+      // `$$ meta` has nowhere to go in the block; the source keeps it.
+      if (node.meta) throw new Unsupported('math meta');
+      return [{ type: 'mathBlock', attrs: { latex: node.value } }];
     default:
       throw new Unsupported(node.type);
   }
@@ -328,6 +338,13 @@ function inline(nodes: readonly M.PhrasingContent[], marks: readonly Mark[] = []
         out.push(...content);
         break;
       }
+      case 'inlineMath':
+        out.push(
+          marks.length > 0
+            ? { type: 'mathInline', attrs: { latex: node.value }, marks: [...marks] }
+            : { type: 'mathInline', attrs: { latex: node.value } },
+        );
+        break;
       case 'break':
         out.push({ type: 'hardBreak' });
         break;

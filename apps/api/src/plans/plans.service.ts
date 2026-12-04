@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { chartFences, parseChart, planCounts, type PlanSource, type Row } from '@schematic/charts';
 import { exportPlan, exportPlanToZip, type ExportBundle } from '@schematic/exporter';
 import { layoutPlan } from '@schematic/layout';
 import {
@@ -789,7 +790,61 @@ export class PlansService {
     await this.access.requirePlan(userId, planId, 'VIEWER');
     const doc = await this.current(planId);
     const vocabulary = await this.vocabulary.ofPlan(planId);
-    return { doc, zip: await exportPlanToZip(doc, { vocabulary }) };
+    const planRows = await this.chartPlanRows(userId, doc);
+    return {
+      doc,
+      zip: await exportPlanToZip(doc, {
+        vocabulary,
+        chartImages: true,
+        planRows: (source) => planRows.get(sourceKey(source)) ?? null,
+      }),
+    };
+  }
+
+  /**
+   * The counts every chart in a plan draws from another plan, read now for an
+   * export (which has no browser to read them later). Only plans this person
+   * may see are read; a chart over any other plan is left as its fence.
+   */
+  private async chartPlanRows(userId: string, doc: PlanDoc): Promise<Map<string, Row[]>> {
+    const texts = [doc.document ?? '', ...doc.nodes.map((node) => node.body)];
+    const sources = new Map<string, PlanSource>();
+    for (const text of texts) {
+      for (const fence of chartFences(text)) {
+        const parsed = parseChart(fence.source);
+        if (parsed.ok && !Array.isArray(parsed.spec.data) && 'plan' in parsed.spec.data) {
+          sources.set(sourceKey(parsed.spec.data), parsed.spec.data);
+        }
+      }
+    }
+    const rows = new Map<string, Row[]>();
+    for (const [key, source] of sources) {
+      try {
+        await this.access.requirePlan(userId, source.plan, 'VIEWER');
+        const [other, words] = await Promise.all([
+          this.current(source.plan),
+          this.vocabulary.ofPlan(source.plan),
+        ]);
+        const list =
+          source.by === 'status' ? words.statuses : source.by === 'kind' ? words.kinds : [];
+        const names = new Map(list.map((one) => [one.id, one.name]));
+        const parent = new Map<string, string>();
+        for (const edge of other.edges)
+          if (edge.kind === 'contains') parent.set(edge.to, edge.from);
+        rows.set(
+          key,
+          planCounts(
+            other.nodes.map((node) => ({ ...node, parent: parent.get(node.slug) ?? null })),
+            source,
+            [...names.keys()],
+            (id) => names.get(id) ?? id,
+          ),
+        );
+      } catch {
+        // Gone, or not theirs to read: the chart stays a fence in the export.
+      }
+    }
+    return rows;
   }
 
   async share(userId: string, planId: string, input: ShareInput) {
@@ -918,4 +973,9 @@ export class PlansService {
     const withMeta = { ...base, title: spec.title, description: spec.description };
     return ops.length === 0 ? withMeta : applyPlanOps(withMeta, ops);
   }
+}
+
+/** A plan-sourced chart's identity: the same counts are read once per export. */
+function sourceKey(source: PlanSource): string {
+  return `${source.plan}|${source.by}|${source.within ?? ''}`;
 }

@@ -243,6 +243,7 @@ export class PlansController {
     const { exportPlanToZip } = await import('@schematic/exporter');
     response.setHeader('Content-Type', 'application/zip');
     response.setHeader('Content-Disposition', `attachment; filename="${exportFileName(doc)}"`);
-    response.end(Buffer.from(await exportPlanToZip(doc, { vocabulary })));
+    // Charts as pictures too, but none over another plan: a share shows one plan.
+    response.end(Buffer.from(await exportPlanToZip(doc, { vocabulary, chartImages: true })));
   }
 }

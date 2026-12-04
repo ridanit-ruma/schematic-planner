@@ -33,6 +33,7 @@
   "dependencies": {
     "@tiptap/core": "catalog:",
     "@tiptap/extension-code": "catalog:",
+    "@tiptap/extension-code-block": "catalog:",
     "@tiptap/extension-details": "catalog:",
     "@tiptap/extension-list": "catalog:",
     "@tiptap/extension-table": "catalog:",
@@ -42,8 +43,10 @@
     "@types/mdast": "catalog:",
     "mdast-util-from-markdown": "catalog:",
     "mdast-util-gfm": "catalog:",
+    "mdast-util-math": "catalog:",
     "mdast-util-to-markdown": "catalog:",
     "micromark-extension-gfm": "catalog:",
+    "micromark-extension-math": "catalog:",
     "yjs": "catalog:"
   },
   "devDependencies": {

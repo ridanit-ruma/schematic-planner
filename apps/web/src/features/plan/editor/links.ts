@@ -44,6 +44,20 @@ export function linkItem(target: LinkTarget): MenuItem {
   };
 }
 
+/** A plan, embedded: drawn in place, as Obsidian's `![[…]]` draws a canvas. */
+export function embedItem(target: LinkTarget): MenuItem {
+  return {
+    ...linkItem(target),
+    run: (editor, range) =>
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent({ type: 'image', attrs: { src: linkHref(target), alt: target.title } })
+        .run(),
+  };
+}
+
 /** A link inside the app, opened in place; anything else opens in a new tab. */
 export function isInAppLink(href: string): boolean {
   return href.startsWith('/') && !href.startsWith('//');

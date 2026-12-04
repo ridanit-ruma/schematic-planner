@@ -79,6 +79,16 @@ export const account: Messages['account'] = {
     changed: '비밀번호를 변경했습니다',
     change: '비밀번호 변경',
   },
+  motion: {
+    title: '움직임',
+    all: '애니메이션',
+    allHint: 'Schematic Planner 전체의 움직임입니다.',
+    documents: '문서',
+    documentsHint: '차트와 다이어그램이 스크롤해서 닿으면 그려지며 나타납니다.',
+    plan: '플랜 캔버스',
+    planHint: '새 부분과 선이 움직이며 나타납니다.',
+    reduced: '시스템에서 동작 줄이기를 요청하고 있어 애니메이션은 꺼진 상태로 유지됩니다.',
+  },
   sessions: {
     title: '로그인된 기기',
     body: '모르는 세션이 있으면 종료하세요. 지금 사용 중인 세션은 유지됩니다.',

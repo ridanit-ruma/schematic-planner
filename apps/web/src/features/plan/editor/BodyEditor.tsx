@@ -1,11 +1,19 @@
 import type { HocuspocusProvider } from '@hocuspocus/provider';
-import { bodyExtensions, Callout, RawMarkdown } from '@schematic/body';
+import {
+  bodyExtensions,
+  Callout,
+  CodeBlock,
+  Image,
+  MathBlock,
+  MathInline,
+  RawMarkdown,
+} from '@schematic/body';
 import type { Presence } from '@schematic/ydoc';
 import { Collaboration } from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { DragHandle } from '@tiptap/extension-drag-handle-react';
 import { Placeholder } from '@tiptap/extensions';
-import type { JSONContent } from '@tiptap/core';
+import { nodeInputRule, type JSONContent } from '@tiptap/core';
 import { EditorContent, ReactNodeViewRenderer, useEditor, type Editor } from '@tiptap/react';
 import type { SuggestionProps } from '@tiptap/suggestion';
 import { GripVertical } from 'lucide-react';
@@ -27,8 +35,9 @@ import {
   type MenuItem,
   type SlashMenuBridge,
 } from './extensions';
-import { isInAppLink, linkItem, type LinkTarget } from './links';
+import { embedItem, isInAppLink, linkItem, type LinkTarget } from './links';
 import { TableControls } from './TableControls';
+import { CodeBlockView, ImageView, MathBlockView, MathInlineView } from './VisualViews';
 import './editor.css';
 
 export type Awareness = NonNullable<HocuspocusProvider['awareness']>;
@@ -93,12 +102,15 @@ export function BodyEditor({
       },
       onKeyDown: (event) => keys.current(event),
       items: (query) =>
-        matchBlocks(query, t.editor.blocks).map((block) => ({
-          key: block.id,
-          icon: block.icon,
-          label: t.editor.blocks[block.id],
-          run: block.run,
-        })),
+        matchBlocks(query, t.editor.blocks)
+          // Embedding needs the plans to choose from; without them `![[` is text.
+          .filter((block) => block.id !== 'embed' || finder.current !== undefined)
+          .map((block) => ({
+            key: block.id,
+            icon: block.icon,
+            label: t.editor.blocks[block.id],
+            run: block.run,
+          })),
     }),
     [t],
   );
@@ -107,6 +119,17 @@ export function BodyEditor({
       ...bridge,
       items: async (query) =>
         (await (finder.current?.(query) ?? Promise.resolve([])).catch(() => [])).map(linkItem),
+    }),
+    [bridge],
+  );
+  // `![[`, as in Obsidian: the plan itself, drawn in place, rather than a link to it.
+  const embedBridge = useMemo<SlashMenuBridge>(
+    () => ({
+      ...bridge,
+      items: async (query) =>
+        (await (finder.current?.(query) ?? Promise.resolve([])).catch(() => []))
+          .filter((target) => target.slug === null)
+          .map(embedItem),
     }),
     [bridge],
   );
@@ -128,6 +151,36 @@ export function BodyEditor({
           rawMarkdown: RawMarkdown.configure({
             HTMLAttributes: { 'data-label': t.editor.raw, title: t.editor.rawHint },
           }),
+          codeBlock: CodeBlock.extend({
+            addNodeView() {
+              return ReactNodeViewRenderer(CodeBlockView);
+            },
+          }),
+          image: Image.extend({
+            addNodeView() {
+              return ReactNodeViewRenderer(ImageView);
+            },
+          }),
+          mathInline: MathInline.extend({
+            addNodeView() {
+              return ReactNodeViewRenderer(MathInlineView);
+            },
+            // `$$x^2$$` typed in a line becomes the formula as the second `$$` lands.
+            addInputRules() {
+              return [
+                nodeInputRule({
+                  find: /\$\$([^$\n]+)\$\$$/,
+                  type: this.type,
+                  getAttributes: (match) => ({ latex: match[1] ?? '' }),
+                }),
+              ];
+            },
+          }),
+          mathBlock: MathBlock.extend({
+            addNodeView() {
+              return ReactNodeViewRenderer(MathBlockView);
+            },
+          }),
         }),
         Collaboration.configure({ fragment }),
         ...(awareness != null
@@ -147,6 +200,11 @@ export function BodyEditor({
               SlashCommand.extend({ name: 'planLink' }).configure({
                 bridge: linkBridge,
                 char: '[[',
+                allowSpaces: true,
+              }),
+              SlashCommand.extend({ name: 'planEmbed' }).configure({
+                bridge: embedBridge,
+                char: '![[',
                 allowSpaces: true,
               }),
             ]
@@ -171,7 +229,7 @@ export function BodyEditor({
         },
       },
     },
-    [fragment, awareness, bridge, linkBridge, takesFiles, links, openLink],
+    [fragment, awareness, bridge, linkBridge, embedBridge, takesFiles, links, openLink],
   );
 
   useEffect(() => {

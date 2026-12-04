@@ -17,6 +17,7 @@
   "dependencies": {
     "@hocuspocus/provider": "catalog:",
     "@schematic/body": "workspace:*",
+    "@schematic/charts": "workspace:*",
     "@schematic/layout": "workspace:*",
     "@schematic/schema": "workspace:*",
     "@schematic/ydoc": "workspace:*",
@@ -35,7 +36,9 @@
     "@xyflow/react": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
+    "katex": "catalog:",
     "lucide-react": "catalog:",
+    "mermaid": "catalog:",
     "radix-ui": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

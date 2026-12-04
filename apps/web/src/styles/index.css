@@ -327,6 +327,39 @@
   }
 }
 
+/* The same switch, thrown by hand in the account settings (lib/motion.ts). */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Parts are filled backwards, so with no animation they simply stand in place. */
+[data-motion-plan='off'] .plan-arrive {
+  animation: none;
+}
+
+/* The tracing overlay would otherwise stay drawn over the line for good. */
+[data-motion-plan='off'] .plan-line-arrive {
+  display: none;
+}
+
+/*
+ * Charts and diagrams. The animation is collapsed rather than removed, so one
+ * that starts hidden and fills forwards still lands on its final frame; a loop
+ * runs once and stops there.
+ */
+[data-motion-docs='off'] .doc-motion,
+[data-motion-docs='off'] .doc-motion *,
+[data-motion-docs='off'] .doc-motion *::before,
+[data-motion-docs='off'] .doc-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+
 /* React Flow reads its own custom properties; point them at the palette. */
 .react-flow {
   --xy-background-color: var(--ground);

@@ -209,6 +209,7 @@ export function PlanCanvas({
   onError,
   onDropFiles,
   onToggleLock,
+  embedded = false,
 }: {
   connection: PlanConnection;
   readOnly: boolean;
@@ -236,6 +237,11 @@ export function PlanCanvas({
   onDropFiles?: (files: File[], target: FileDropTarget) => void;
   /** Offers the lock switch; `readOnly` is then the lock. Absent where it cannot be unlocked. */
   onToggleLock?: () => void;
+  /**
+   * Drawn inside a document: the wheel scrolls the document past it rather
+   * than zooming, and a pinch or Ctrl+wheel still zooms.
+   */
+  embedded?: boolean;
 }) {
   const { store, doc } = connection.bound;
   const nodes = useStore(store, (state) => state.nodes);
@@ -1425,8 +1431,9 @@ export function PlanCanvas({
         selectionMode={SelectionMode.Partial}
         selectionKeyCode={null}
         multiSelectionKeyCode={MULTI_SELECT_KEYS}
-        panOnScroll={!readOnly}
-        zoomOnScroll={readOnly}
+        panOnScroll={!readOnly && !embedded}
+        zoomOnScroll={readOnly && !embedded}
+        preventScrolling={!embedded}
         zoomActivationKeyCode={ZOOM_KEYS}
         zoomOnPinch
         zoomOnDoubleClick={false}

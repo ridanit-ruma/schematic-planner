@@ -13,6 +13,7 @@ import { AvatarEditor } from './AvatarEditor';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { useT, type Messages } from '@/i18n';
 import { useDocumentTitle } from '@/lib/use-document-title';
+import { useMotion, useReducedMotion } from '@/lib/motion';
 
 /** Reads "Chrome on Linux" out of a user-agent string, or gives up honestly. */
 function describeClient(userAgent: string | null, t: Messages): string {
@@ -43,6 +44,31 @@ function describeClient(userAgent: string | null, t: Messages): string {
   return t.account.client.on(browser, platform);
 }
 
+/** One motion switch: a native checkbox with its explanation beneath the label. */
+function MotionToggle(props: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className={`flex items-start gap-2 ${props.disabled === true ? 'opacity-50' : ''}`}>
+      <input
+        type="checkbox"
+        className="mt-0.5 accent-accent"
+        checked={props.checked}
+        disabled={props.disabled}
+        onChange={(event) => props.onChange(event.target.checked)}
+      />
+      <span>
+        <span className="block text-sm text-ink">{props.label}</span>
+        <span className="block text-xs text-ink-muted">{props.hint}</span>
+      </span>
+    </label>
+  );
+}
+
 export function AccountSettingsPage() {
   const t = useT();
   useDocumentTitle(t.account.documentTitle);
@@ -60,6 +86,8 @@ export function AccountSettingsPage() {
   const [deletePassword, setDeletePassword] = useState('');
   const [picking, setPicking] = useState<File | null>(null);
   const pick = useRef<HTMLInputElement>(null);
+  const { prefs: motion, setMotion } = useMotion();
+  const reducedMotion = useReducedMotion();
 
   const reloadSessions = (): void => {
     account.sessions().then(setSessions).catch(setError);
@@ -74,6 +102,37 @@ export function AccountSettingsPage() {
         <h2 className="text-sm font-medium text-ink">{t.common.language}</h2>
         <div className="mt-4 max-w-56">
           <LanguagePicker />
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-rule bg-surface-2 p-4">
+        <h2 className="text-sm font-medium text-ink">{t.account.motion.title}</h2>
+        {reducedMotion ? (
+          <p className="mt-1 text-xs text-ink-muted">{t.account.motion.reduced}</p>
+        ) : null}
+        <div className="mt-4 space-y-3">
+          <MotionToggle
+            label={t.account.motion.all}
+            hint={t.account.motion.allHint}
+            checked={motion.all}
+            onChange={(all) => setMotion({ all })}
+          />
+          <div className="space-y-3 pl-6">
+            <MotionToggle
+              label={t.account.motion.documents}
+              hint={t.account.motion.documentsHint}
+              checked={motion.documents}
+              disabled={!motion.all}
+              onChange={(documents) => setMotion({ documents })}
+            />
+            <MotionToggle
+              label={t.account.motion.plan}
+              hint={t.account.motion.planHint}
+              checked={motion.plan}
+              disabled={!motion.all}
+              onChange={(plan) => setMotion({ plan })}
+            />
+          </div>
         </div>
       </section>
 
