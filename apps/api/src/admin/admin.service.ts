@@ -1,10 +1,23 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { CollabService } from '../collab/collab.service.js';
 import { APP_CONFIG, type AppConfig } from '../config/env.js';
 import { hashToken, randomToken } from '../common/crypto.js';
 import { PrismaService } from '../common/prisma.service.js';
-import type { CreateInviteInput, UpdateAccountInput } from './admin.dto.js';
+import { effectiveLimit } from '../storage/limits.js';
+import { StorageService } from '../storage/storage.service.js';
+import type {
+  CreateInviteInput,
+  TierInput,
+  UpdateAccountInput,
+  UpdateTierInput,
+} from './admin.dto.js';
 import { inviteState, type InviteState } from './invite-state.js';
 
 /** How far back the trend charts look. Two weeks reads at a glance. */
@@ -41,11 +54,22 @@ export interface AccountSummary {
   sessions: number;
   /** The last thing they changed in any plan, which is the only honest "active". */
   lastChangeAt: Date | null;
-  /** Bytes of attachments counted against them, and what they may hold. */
+  /** Bytes stored in the workspaces they own, and what they may hold. */
   storageUsed: number;
   storageLimit: number;
-  /** Whether that limit is their own rather than the instance's default. */
+  /** Whether that limit is their own override rather than their tier's. */
   storageLimitSet: boolean;
+  /** The tier they are in; null is the default tier. */
+  storageTier: { id: string; name: string } | null;
+}
+
+export interface TierSummary {
+  id: string;
+  name: string;
+  limitBytes: number;
+  isDefault: boolean;
+  /** Accounts placed in it by name; the default tier also holds everyone unplaced. */
+  accounts: number;
 }
 
 @Injectable()
@@ -53,6 +77,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly collab: CollabService,
+    private readonly storage: StorageService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -157,6 +182,7 @@ export class AdminService {
       orderBy: { createdAt: 'asc' },
       include: {
         invitedVia: { select: { id: true, label: true } },
+        storageTier: { select: { id: true, name: true, limitBytes: true } },
         _count: {
           select: {
             memberships: true,
@@ -170,15 +196,15 @@ export class AdminService {
 
     // One grouped query rather than one per person: a list of accounts should
     // not cost a query per row to draw.
-    const [plans, lastChange, stored] = await Promise.all([
+    const [plans, lastChange, stored, defaultTier] = await Promise.all([
       this.prisma.membership.findMany({ select: { userId: true, workspaceId: true } }),
       this.prisma.planChange.groupBy({
         by: ['userId'],
         _max: { createdAt: true },
       }),
-      this.prisma.attachment.groupBy({ by: ['uploaderId'], _sum: { size: true } }),
+      this.storage.usedByAccount(),
+      this.storage.defaultTier(),
     ]);
-    const storedBy = new Map(stored.map((row) => [row.uploaderId, row._sum.size ?? 0]));
     const planCounts = await this.plansPerWorkspace();
     const lastByUser = new Map(lastChange.map((row) => [row.userId, row._max.createdAt]));
     const byUser = new Map<string, number>();
@@ -203,12 +229,16 @@ export class AdminService {
       keys: user._count.apiKeys,
       sessions: user._count.sessions,
       lastChangeAt: lastByUser.get(user.id) ?? null,
-      storageUsed: storedBy.get(user.id) ?? 0,
-      storageLimit:
-        user.storageLimitBytes === null
-          ? this.config.uploads.defaultLimitBytes
-          : Number(user.storageLimitBytes),
+      storageUsed: stored.get(user.id) ?? 0,
+      storageLimit: effectiveLimit({
+        override: user.storageLimitBytes,
+        tier: user.storageTier?.limitBytes ?? null,
+        defaultTier: defaultTier?.limitBytes ?? null,
+        fallback: this.config.uploads.defaultLimitBytes,
+      }),
       storageLimitSet: user.storageLimitBytes !== null,
+      storageTier:
+        user.storageTier === null ? null : { id: user.storageTier.id, name: user.storageTier.name },
     }));
   }
 
@@ -231,6 +261,10 @@ export class AdminService {
     if (id === actorId && input.suspended === true) {
       throw new BadRequestException('Suspending yourself would lock you out');
     }
+    if (input.storageTierId != null) {
+      const tier = await this.prisma.storageTier.findUnique({ where: { id: input.storageTierId } });
+      if (tier === null) throw new NotFoundException('No such tier');
+    }
 
     const suspendedAt =
       input.suspended === undefined ? undefined : input.suspended ? new Date() : null;
@@ -247,6 +281,7 @@ export class AdminService {
                 storageLimitBytes:
                   input.storageLimitBytes === null ? null : BigInt(input.storageLimitBytes),
               }),
+          ...(input.storageTierId === undefined ? {} : { storageTierId: input.storageTierId }),
         },
       }),
       // Suspending has to take effect now, not in fifteen minutes when the
@@ -264,6 +299,75 @@ export class AdminService {
     if (input.suspended === true) this.collab.revoke(id);
 
     return { ok: true };
+  }
+
+  // ---------------------------------------------------------------------- tiers
+
+  async listTiers(): Promise<TierSummary[]> {
+    const tiers = await this.prisma.storageTier.findMany({
+      orderBy: [{ limitBytes: 'asc' }, { name: 'asc' }],
+      include: { _count: { select: { users: true } } },
+    });
+    return tiers.map((tier) => ({
+      id: tier.id,
+      name: tier.name,
+      limitBytes: Number(tier.limitBytes),
+      isDefault: tier.isDefault,
+      accounts: tier._count.users,
+    }));
+  }
+
+  async createTier(input: TierInput): Promise<{ id: string }> {
+    await this.refuseTakenName(input.name);
+    return this.prisma.$transaction(async (tx) => {
+      // The first tier ever made has to be the default, or nobody has one.
+      const isDefault = input.isDefault === true || (await tx.storageTier.count()) === 0;
+      if (isDefault) await tx.storageTier.updateMany({ data: { isDefault: false } });
+      return tx.storageTier.create({
+        data: { name: input.name, limitBytes: BigInt(input.limitBytes), isDefault },
+        select: { id: true },
+      });
+    });
+  }
+
+  async updateTier(id: string, input: UpdateTierInput): Promise<{ ok: true }> {
+    const tier = await this.prisma.storageTier.findUnique({ where: { id } });
+    if (tier === null) throw new NotFoundException('No such tier');
+    if (input.isDefault === false && tier.isDefault) {
+      throw new BadRequestException('Make another tier the default instead');
+    }
+    if (input.name !== undefined) await this.refuseTakenName(input.name, id);
+    await this.prisma.$transaction([
+      // Exactly one default: choosing this one unmarks the last.
+      ...(input.isDefault === true
+        ? [this.prisma.storageTier.updateMany({ data: { isDefault: false } })]
+        : []),
+      this.prisma.storageTier.update({
+        where: { id },
+        data: {
+          ...(input.name === undefined ? {} : { name: input.name }),
+          ...(input.limitBytes === undefined ? {} : { limitBytes: BigInt(input.limitBytes) }),
+          ...(input.isDefault === true ? { isDefault: true } : {}),
+        },
+      }),
+    ]);
+    return { ok: true };
+  }
+
+  /** Its accounts fall back to the default tier (the column is set null). */
+  async deleteTier(id: string): Promise<{ ok: true }> {
+    const tier = await this.prisma.storageTier.findUnique({ where: { id } });
+    if (tier === null) throw new NotFoundException('No such tier');
+    if (tier.isDefault) throw new BadRequestException('The default tier cannot be deleted');
+    await this.prisma.storageTier.delete({ where: { id } });
+    return { ok: true };
+  }
+
+  private async refuseTakenName(name: string, except?: string): Promise<void> {
+    const taken = await this.prisma.storageTier.findFirst({
+      where: { name, ...(except === undefined ? {} : { id: { not: except } }) },
+    });
+    if (taken !== null) throw new ConflictException('A tier already has that name');
   }
 
   // ---------------------------------------------------------------------- usage

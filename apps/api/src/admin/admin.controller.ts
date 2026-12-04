@@ -7,9 +7,13 @@ import { AdminService } from './admin.service.js';
 import { InstanceOwnerGuard } from './instance-owner.guard.js';
 import {
   createInviteSchema,
+  tierSchema,
   updateAccountSchema,
+  updateTierSchema,
   type CreateInviteInput,
+  type TierInput,
   type UpdateAccountInput,
+  type UpdateTierInput,
 } from './admin.dto.js';
 
 /** Everything about the instance rather than about a workspace. Owner only. */
@@ -61,5 +65,26 @@ export class AdminController {
     @Body(new ZodPipe(updateAccountSchema)) body: UpdateAccountInput,
   ) {
     return this.admin.updateAccount(user.id, id, body);
+  }
+
+  @Get('tiers')
+  tiers() {
+    return this.admin.listTiers();
+  }
+
+  @Post('tiers')
+  createTier(@Body(new ZodPipe(tierSchema)) body: TierInput) {
+    return this.admin.createTier(body);
+  }
+
+  @Patch('tiers/:id')
+  updateTier(@Param('id') id: string, @Body(new ZodPipe(updateTierSchema)) body: UpdateTierInput) {
+    return this.admin.updateTier(id, body);
+  }
+
+  /** Its accounts fall back to the default tier. */
+  @Delete('tiers/:id')
+  deleteTier(@Param('id') id: string) {
+    return this.admin.deleteTier(id);
   }
 }
