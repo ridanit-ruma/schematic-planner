@@ -890,6 +890,12 @@ export function PlanCanvas({
   );
 
   const onConnectEnd = useLatestCallback(handleConnectEnd);
+  // A drag hands React Flow new nodes every step, so the canvas draws again
+  // every step; a new handler each time would make React Flow re-read all of
+  // its subscribers once more for each one.
+  const onNodesChangeStable = useLatestCallback(handleNodesChange);
+  const onNodeDrag = useLatestCallback(handleDrag);
+  const onNodeDragStop = useLatestCallback(handleDragStop);
 
   const wrapper = useRef<HTMLDivElement | null>(null);
   /**
@@ -1479,7 +1485,7 @@ export function PlanCanvas({
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={handleNodesChange}
+        onNodesChange={onNodesChangeStable}
         onEdgesChange={onEdgesChange}
         onNodesDelete={readOnly ? undefined : removeNodes}
         onEdgesDelete={readOnly ? undefined : removeEdges}
@@ -1490,8 +1496,8 @@ export function PlanCanvas({
          * by `handleNodesChange`, with the rule the drop uses, which is what
          * keeps it magnetic and lets it land where it was shown.
          */
-        onNodeDrag={readOnly ? undefined : handleDrag}
-        onNodeDragStop={readOnly ? undefined : handleDragStop}
+        onNodeDrag={readOnly ? undefined : onNodeDrag}
+        onNodeDragStop={readOnly ? undefined : onNodeDragStop}
         onConnect={readOnly ? undefined : handleConnect}
         onConnectEnd={readOnly ? undefined : onConnectEnd}
         /*

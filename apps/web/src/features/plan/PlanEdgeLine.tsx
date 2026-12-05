@@ -1,14 +1,15 @@
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  useInternalNode,
-  useReactFlow,
   useStore,
+  useStoreApi,
   type EdgeProps,
+  type InternalNode,
 } from '@xyflow/react';
 import { edgeNote, type Position } from '@schematic/schema';
 import { memo, useRef, useState } from 'react';
 
+import { sameItems, useSameItems } from '@/lib/same-items';
 import { cn } from '@/lib/utils';
 
 import {
@@ -99,7 +100,7 @@ function leaving(
 }
 
 /** A node's box on the canvas, for a line that meets a side somebody chose. */
-function boxOf(node: ReturnType<typeof useInternalNode>) {
+function boxOf(node: InternalNode | undefined) {
   // Unmeasured, it has no sides yet: the handle React Flow gives stands in until it does.
   const { width, height } = node?.measured ?? {};
   if (node === undefined || width === undefined || height === undefined) return null;
@@ -120,15 +121,42 @@ function Line({
   selected,
   data,
 }: EdgeProps<PlanFlowEdge>) {
-  const arrivedAt = usePlanStore((state) => state.arrivals.get(id));
-  const lit = usePlanStore((state) => state.related?.has(id) === true);
+  const from = data?.edge.from;
+  // Everything a line reads from the plan, in one subscription and compared
+  // item by item: the plan's store changes with every step of a drag, and a
+  // large plan draws well over a hundred lines.
+  const [arrivedAt, lit, alongside, amongThem, editable, selectEdge, routeEdge, hover] =
+    usePlanStore(
+      useSameItems(
+        (state) =>
+          [
+            state.arrivals.get(id),
+            state.related?.has(id) === true,
+            leaving(state.edges, from).length,
+            leaving(state.edges, from).indexOf(id),
+            state.editable,
+            state.selectEdge,
+            state.routeEdge,
+            state.hover,
+          ] as const,
+      ),
+    );
   const room = Math.abs(targetX - sourceX) + Math.abs(targetY - sourceY);
   // A yes or no rather than the zoom itself: every step of a zoom would
   // otherwise draw every line again, when only the few crossing the threshold change.
-  const legible = useStore(
-    (state) => state.transform[2] >= NOTE_ZOOM && room * state.transform[2] >= NOTE_ROOM,
+  // One subscription for all a line reads from React Flow: a large plan draws
+  // a hundred and more lines, and React Flow asks every subscriber again on
+  // every change — each step of a drag included.
+  const [legible, sourceNode, targetNode] = useStore(
+    (state) =>
+      [
+        state.transform[2] >= NOTE_ZOOM && room * state.transform[2] >= NOTE_ROOM,
+        state.nodeLookup.get(source),
+        state.nodeLookup.get(target),
+      ] as const,
+    sameItems,
   );
-  const { screenToFlowPosition } = useReactFlow();
+  const flow = useStoreApi();
   // The shape while it is being dragged. The document hears once, at the end —
   // the same bargain as a node's position and a note's.
   const [held, setHeld] = useState<Position[] | null>(null);
@@ -139,6 +167,7 @@ function Line({
     index: number;
     axis: 'x' | 'y';
     origin: number;
+    /** Where the pointer was taken hold at, in screen pixels. */
     pointer: Position;
     route: Position[];
     moved: boolean;
@@ -150,8 +179,8 @@ function Line({
   const sourceChosen = (reversed ? edgeData?.toSide : edgeData?.fromSide) ?? null;
   const targetChosen = (reversed ? edgeData?.fromSide : edgeData?.toSide) ?? null;
   const sided = sourceChosen !== null || targetChosen !== null;
-  const sourceBox = boxOf(useInternalNode(source));
-  const targetBox = boxOf(useInternalNode(target));
+  const sourceBox = boxOf(sourceNode);
+  const targetBox = boxOf(targetNode);
   const ends = {
     source:
       sourceChosen !== null && sourceBox !== null
@@ -185,20 +214,12 @@ function Line({
    * edge id so that two people looking at the same plan put them in the same
    * places.
    *
-   * Two selectors, each returning a number. One returning `{ of, index }` is a
-   * fresh object every call, and zustand compares with `Object.is` — so the
-   * component re-rendered for ever and the canvas drew nothing at all. The
-   * gate's first section said so: `nodes render  0 nodes`.
+   * Read above as two numbers, compared one by one. A selector returning
+   * `{ of, index }` is a fresh object every call, and zustand compares with
+   * `Object.is` — so the component re-rendered for ever and the canvas drew
+   * nothing at all. The gate's first section said so: `nodes render  0 nodes`.
    */
-  const from = edgeData?.from;
-  const alongside = usePlanStore((state) => leaving(state.edges, from).length);
-  const amongThem = usePlanStore((state) => leaving(state.edges, from).indexOf(id));
   const corridor = { of: Math.max(1, alongside), index: Math.max(0, amongThem) };
-
-  const selectEdge = usePlanStore((state) => state.selectEdge);
-  const editable = usePlanStore((state) => state.editable);
-  const routeEdge = usePlanStore((state) => state.routeEdge);
-  const hover = usePlanStore((state) => state.hover);
 
   const kind = data?.edge.kind ?? 'depends_on';
   const style = STYLE[kind] ?? STYLE['depends_on']!;
@@ -285,7 +306,7 @@ function Line({
                   index: run.index,
                   axis: run.axis,
                   origin: run.axis === 'x' ? run.a.x : run.a.y,
-                  pointer: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+                  pointer: { x: event.clientX, y: event.clientY },
                   route: committed,
                   moved: false,
                 };
@@ -294,9 +315,10 @@ function Line({
               onPointerMove={(event) => {
                 const start = drag.current;
                 if (start === null) return;
-                const now = screenToFlowPosition({ x: event.clientX, y: event.clientY });
                 const travelled =
-                  start.axis === 'x' ? now.x - start.pointer.x : now.y - start.pointer.y;
+                  (start.axis === 'x'
+                    ? event.clientX - start.pointer.x
+                    : event.clientY - start.pointer.y) / flow.getState().transform[2];
                 // A click is a drag of no distance. Without this, taking hold of
                 // a line to select it would also move it.
                 if (!start.moved && Math.abs(travelled) < GRAB_SLOP) return;
