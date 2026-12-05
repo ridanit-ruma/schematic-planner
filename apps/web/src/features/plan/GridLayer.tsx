@@ -1,5 +1,10 @@
 import { useStore } from '@xyflow/react';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
+
+/** How far the drawn grid is stretched or shrunk before it is drawn again at once. */
+const STRETCH = 2;
+/** How long a zoom has to rest before the grid is drawn again, crisp, at its new size. */
+const SETTLE_MS = 150;
 
 /**
  * The drafting grid: a fine division inside a coarse one, lines at whole
@@ -7,10 +12,11 @@ import { useId } from 'react';
  *
  * React Flow's own background is a screen-sized pattern whose offset changes
  * as the canvas moves, so every frame of a pan painted the whole grid again —
- * a third of what panning a large plan cost. This one is drawn once per zoom,
- * a coarse cell larger than the screen, and a pan only slides it by less than
- * one cell: a move of its own layer, which the compositor does without
- * painting anything.
+ * a third of what panning a large plan cost. This one is its own layer, a
+ * coarse cell larger than the screen: a pan only slides it by less than one
+ * cell, and a zoom only stretches it, both of which the compositor does
+ * without painting anything. Once a zoom rests, or has stretched the grid
+ * more than twice over, it is drawn again at the new size.
  */
 export function GridLayer({ step, coarse }: { step: number; coarse: number }) {
   // Per canvas: a page can hold several, each at its own zoom.
@@ -18,7 +24,21 @@ export function GridLayer({ step, coarse }: { step: number; coarse: number }) {
   const zoom = useStore((state) => state.transform[2]);
   const width = useStore((state) => state.width);
   const height = useStore((state) => state.height);
-  const fine = step * zoom;
+
+  const [drawnAt, setDrawnAt] = useState(zoom);
+  let drawn = drawnAt;
+  if (zoom / drawn > STRETCH || zoom / drawn < 1 / STRETCH) {
+    // Too far to stretch: drawn again in this same render, not a frame later.
+    drawn = zoom;
+    setDrawnAt(zoom);
+  }
+  useEffect(() => {
+    if (zoom === drawnAt) return;
+    const settle = setTimeout(() => setDrawnAt(zoom), SETTLE_MS);
+    return () => clearTimeout(settle);
+  }, [zoom, drawnAt]);
+
+  const fine = step * drawn;
   const cell = fine * coarse;
   // Where the first coarse line left of and above the screen falls, so the
   // layer only ever moves by a fraction of a cell.
@@ -31,9 +51,17 @@ export function GridLayer({ step, coarse }: { step: number; coarse: number }) {
   return (
     <svg
       className="react-flow__background"
-      width={width + cell}
-      height={height + cell}
-      style={{ position: 'absolute', top: 0, left: 0, transform: offset, willChange: 'transform' }}
+      // Large enough to cover the screen however far it is shrunk before it is drawn again.
+      width={width * STRETCH + cell}
+      height={height * STRETCH + cell}
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        transform: `${offset} scale(${zoom / drawn})`,
+        transformOrigin: '0 0',
+        willChange: 'transform',
+      }}
       aria-hidden
     >
       <defs>

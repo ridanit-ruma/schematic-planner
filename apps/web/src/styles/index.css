@@ -332,6 +332,15 @@
   pointer-events: stroke;
 }
 
+/* The drawing on a layer of its own. React Flow pans and zooms by changing
+   this element's transform, and without a layer every frame of either painted
+   and rasterised every card and line again; with one, the compositor only
+   moves or scales what is already drawn, and Chrome draws it again, crisp,
+   once a zoom rests. */
+.react-flow__viewport {
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
