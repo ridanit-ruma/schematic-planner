@@ -17,6 +17,7 @@ import { NotFound, Problem, Spinner } from '@/components/ui/feedback';
 import { useT } from '@/i18n';
 import { downloadExport, plans } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
+import { useSameItems } from '@/lib/same-items';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { usePlanVocabulary } from '@/lib/vocabulary';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
@@ -80,7 +81,13 @@ function PlanWorkspace({
 }) {
   const t = useT();
   const { store, doc } = connection.bound;
-  const nodes = useStore(store, (state) => state.nodes);
+  // What the nodes say, not where they are: a drag moves every frame, and
+  // nothing on this page reads a position, so the whole page — toolbar, panels,
+  // menus — no longer draws again with each step of it.
+  const parts = useStore(
+    store,
+    useSameItems((state) => state.nodes.map((node) => node.data.node)),
+  );
   const title = useStore(store, (state) => state.title);
   const peers = useStore(store, (state) => state.peers);
   const self = useStore(store, (state) => state.self);
@@ -104,7 +111,7 @@ function PlanWorkspace({
   // framed — after the opening frame of the whole plan, not under it.
   const [search, setSearch] = useSearchParams();
   const linked = search.get('node');
-  const linkedDrawn = linked !== null && nodes.some((node) => node.id === linked);
+  const linkedDrawn = linked !== null && parts.some((part) => part.slug === linked);
   useEffect(() => {
     if (!linkedDrawn || linked === null) return;
     let at = requestAnimationFrame(() => {
@@ -141,7 +148,7 @@ function PlanWorkspace({
   // out the containment it draws as boxes. Read again whenever the drawing changes.
   const plan = useMemo(
     () => (panel === 'checks' ? readPlanDoc(doc).doc : null),
-    [panel, doc, nodes, edges],
+    [panel, doc, parts, edges],
   );
   /** Where the last jump stopped, so the button walks the notes rather than
       returning to the same one. */
@@ -154,19 +161,12 @@ function PlanWorkspace({
     () => [
       ...new Set([
         ...words.vocabulary.tags.map((tag) => tag.name),
-        ...nodes.flatMap((node) => node.data.node.tags),
+        ...parts.flatMap((part) => part.tags),
       ]),
     ],
-    [nodes, words.vocabulary.tags],
+    [parts, words.vocabulary.tags],
   );
-  const planNodes = useMemo(
-    () =>
-      applyFilter(
-        nodes.map((node) => node.data.node),
-        reading.filter,
-      ),
-    [nodes, reading.filter],
-  );
+  const planNodes = useMemo(() => applyFilter(parts, reading.filter), [parts, reading.filter]);
 
   const openNotes = useMemo(() => comments.filter((comment) => !comment.resolved), [comments]);
 
@@ -180,8 +180,8 @@ function PlanWorkspace({
   }, [renamePlan, planId, title]);
 
   const selectedNode = useMemo(
-    () => nodes.find((node) => node.id === selected)?.data.node ?? null,
-    [nodes, selected],
+    () => parts.find((part) => part.slug === selected) ?? null,
+    [parts, selected],
   );
 
   const selectedEdgeData = useMemo(
@@ -238,7 +238,7 @@ function PlanWorkspace({
       const markdown = stored.map(attachmentMarkdown).join('\n\n');
       if ('onto' in target) {
         // Read after the upload, so whatever was typed meanwhile is kept.
-        const body = nodes.find((node) => node.id === target.onto)?.data.node.body ?? '';
+        const body = parts.find((part) => part.slug === target.onto)?.body ?? '';
         apply([
           {
             op: 'upsert_node',
@@ -253,7 +253,7 @@ function PlanWorkspace({
       const title = fileTitle(files[0]!.name).slice(0, 200) || files[0]!.name;
       const slug = uniqueSlug(
         title,
-        nodes.map((node) => node.id),
+        parts.map((part) => part.slug),
       );
       apply([
         {
@@ -311,7 +311,7 @@ function PlanWorkspace({
     <div className="flex min-h-0 flex-1 flex-col">
       <TitleBlock
         title={title === '' ? t.plan.page.untitled : title}
-        nodeCount={nodes.length}
+        nodeCount={parts.length}
         openNotes={openNotes.length}
         onNextNote={
           view !== 'canvas'
@@ -440,7 +440,7 @@ function PlanWorkspace({
           <Inspector
             doc={doc}
             node={selectedNode}
-            slugs={nodes.map((node) => node.id)}
+            slugs={parts.map((part) => part.slug)}
             readOnly={locked}
             awareness={connection.awareness}
             onApplyOps={apply}

@@ -6,7 +6,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import { CARD, isGroup, kindOf } from '@schematic/schema';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Markdown } from '@/components/ui/markdown';
 import { LOOK_BORDER, statusColor, tagColor, tint } from '@/components/ui/vocabulary';
@@ -152,6 +152,8 @@ function Card({ id, data, selected }: NodeProps<PlanFlowNode>) {
   const border = kind === undefined ? UNKNOWN_BORDER : LOOK_BORDER[kind.look];
   const sizeNode = usePlanStore((state) => state.sizeNode);
   const toggleTask = usePlanStore((state) => state.toggleTask);
+  // Stable, so a card drawn again for a hover does not parse its body again.
+  const onToggleTask = useCallback((index: number) => toggleTask(id, index), [toggleTask, id]);
   const attention = cn(arrivedAt !== undefined && 'plan-arrive', 'plan-dimmable', kin && 'plan-kin');
   // Its place in the sweep. The animation fills backwards, so a card waiting
   // its turn is already invisible rather than flashing on and starting over.
@@ -312,7 +314,8 @@ function Card({ id, data, selected }: NodeProps<PlanFlowNode>) {
           >
             <Markdown
               body={node.body}
-              onToggleTask={editable ? (index) => toggleTask(id, index) : undefined}
+              onToggleTask={editable ? onToggleTask : undefined}
+              deferred
             />
           </div>
         ) : null}

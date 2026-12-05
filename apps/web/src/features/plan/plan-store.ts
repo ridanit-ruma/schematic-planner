@@ -170,8 +170,15 @@ export interface PlanState {
   onNodesChange: (changes: NodeChange<PlanFlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange<PlanFlowEdge>[]) => void;
   select: (slug: string | null) => void;
-  /** Called as the pointer enters and leaves a node or a line. */
+  /** Lights a node or a line and what it is tied to; null puts everything back. */
   highlight: (id: string | null, kind?: 'node' | 'edge') => void;
+  /**
+   * `highlight`, once the pointer has rested on the part. Lighting a part dims
+   * the rest, which restyles and repaints the whole drawing, and a pointer
+   * crossing a large plan passes over dozens of parts on its way somewhere
+   * else. A `highlight` in the meantime wins.
+   */
+  hover: (id: string | null, kind?: 'node' | 'edge') => void;
   /** Lights the card a drag has been held over. See `armed`. */
   arm: (slug: string | null) => void;
   /** Bounds a person has dragged a group's corner to. */
@@ -268,7 +275,11 @@ function sizeOfCard(state: PlanState, slug: string, width: number): Box | null {
   return { width, height: cardHeight(node.node.body, width, node.node.tags.length > 0) };
 }
 
+/** How long the pointer rests on a part before its relations light up. */
+const HOVER_SETTLE_MS = 90;
+
 export function createPlanStore(doc: Y.Doc) {
+  let settling: ReturnType<typeof setTimeout> | undefined;
   const store = createStore<PlanState>((set, get) => ({
     editable: false,
     vocabulary: DEFAULT_VOCABULARY,
@@ -307,7 +318,13 @@ export function createPlanStore(doc: Y.Doc) {
     selectComment: (selectedComment) =>
       set({ selectedComment, selected: null, selectedEdge: null }),
 
+    hover: (id, kind) => {
+      clearTimeout(settling);
+      settling = setTimeout(() => get().highlight(id, kind), HOVER_SETTLE_MS);
+    },
+
     highlight: (id, kind = 'node') => {
+      clearTimeout(settling);
       if (id === null) {
         if (get().related !== null) set({ related: null, relatedTo: null });
         return;

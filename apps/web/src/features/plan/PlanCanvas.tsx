@@ -1,6 +1,4 @@
 import {
-  Background,
-  BackgroundVariant,
   ControlButton,
   Controls,
   ReactFlow,
@@ -11,6 +9,8 @@ import {
   type NodeChange,
   type NodeTypes,
   type OnConnectEnd,
+  type OnMoveStart,
+  type OnNodeDrag,
   useReactFlow,
   useStore as useFlowStore,
 } from '@xyflow/react';
@@ -56,6 +56,7 @@ import {
   ContextSub,
 } from '@/components/ui/context-menu';
 import { useT } from '@/i18n';
+import { useLatestCallback } from '@/lib/use-latest-callback';
 import { placeBlock, type Guide } from './align';
 import {
   adoptWords,
@@ -83,6 +84,7 @@ import type { PlanConnection } from './use-plan-document';
 import type { PlanFlowEdge, PlanFlowNode } from './types';
 import { COARSE_MULTIPLE, GRID_ANCHORS, GRID_STEPS, type GridAnchor, type GridStep, snapTo } from './snap';
 import { useGrid } from './use-grid';
+import { GridLayer } from './GridLayer';
 import type { Undo } from './use-undo';
 
 /*
@@ -257,6 +259,7 @@ export function PlanCanvas({
   const arm = useStore(store, (state) => state.arm);
   const selectEdge = useStore(store, (state) => state.selectEdge);
   const highlight = useStore(store, (state) => state.highlight);
+  const hoverPart = useStore(store, (state) => state.hover);
   const relating = useStore(store, (state) => state.related !== null);
   const selectComment = useStore(store, (state) => state.selectComment);
   const comments = useStore(store, (state) => state.comments);
@@ -344,6 +347,23 @@ export function PlanCanvas({
   /** Counts drags, so a clean-up meant for one cannot end the next. */
   const dragCount = useRef(0);
   const [dragging, setDragging] = useState(false);
+  // A person moving the canvas is taking the wheel; nothing frames it for
+  // them after that. React Flow passes no event for its own moves, which
+  // is how a fit is told apart from a drag.
+  const onMoveStart = useLatestCallback<Parameters<OnMoveStart>, void>((event) => {
+    if (event !== null) taken.current = true;
+  });
+  const onNodeDragStart = useLatestCallback<Parameters<OnNodeDrag<PlanFlowNode>>, void>(
+    (event, node) => {
+      taken.current = true;
+      dragCount.current += 1;
+      lead.current = node.id;
+      // Alt is read as the drag begins, the way every drawing tool reads it:
+      // letting go of it halfway does not turn a copy back into a move.
+      copying.current = !readOnly && event.altKey;
+      setDragging(true);
+    },
+  );
   const [guides, setGuides] = useState<Guide[]>([]);
   const [gaps, setGaps] = useState<GapMarker[]>([]);
   /** What was already selected when a Shift+box began; the box adds to it. */
@@ -493,14 +513,14 @@ export function PlanCanvas({
     [selectEdge],
   );
   const onNodeMouseEnter = useCallback(
-    (_: unknown, node: { id: string }) => highlight(node.id, 'node'),
-    [highlight],
+    (_: unknown, node: { id: string }) => hoverPart(node.id, 'node'),
+    [hoverPart],
   );
   const onEdgeMouseEnter = useCallback(
-    (_: unknown, edge: { id: string }) => highlight(edge.id, 'edge'),
-    [highlight],
+    (_: unknown, edge: { id: string }) => hoverPart(edge.id, 'edge'),
+    [hoverPart],
   );
-  const onMouseLeavePart = useCallback(() => highlight(null), [highlight]);
+  const onMouseLeavePart = useCallback(() => hoverPart(null), [hoverPart]);
   const onPartContextMenu = useCallback(
     (kind: 'node' | 'edge') => (event: { clientX: number; clientY: number }, part: { id: string }) => {
       setUnder({ kind, id: part.id });
@@ -869,9 +889,23 @@ export function PlanCanvas({
     [createAt, nodes, screenToFlowPosition],
   );
 
+  const onConnectEnd = useLatestCallback(handleConnectEnd);
+  // A drag hands React Flow new nodes every step, so the canvas draws again
+  // every step; a new handler each time would make React Flow re-read all of
+  // its subscribers once more for each one.
+  const onNodesChangeStable = useLatestCallback(handleNodesChange);
+  const onNodeDrag = useLatestCallback(handleDrag);
+  const onNodeDragStop = useLatestCallback(handleDragStop);
+
   const wrapper = useRef<HTMLDivElement | null>(null);
-  /** Where the pointer is over the canvas, in plan coordinates; null when it is elsewhere. */
+  /**
+   * Where the pointer is over the canvas, on the screen; null when it is
+   * elsewhere. Turned into plan coordinates only when asked: that reads the
+   * canvas's box, and reading it on every move made the browser lay the whole
+   * drawing out again between moves.
+   */
   const hover = useRef<Position | null>(null);
+  const cursorFrame = useRef<number | null>(null);
 
   useEffect(() => {
     if (handle === undefined) return;
@@ -927,7 +961,8 @@ export function PlanCanvas({
         onError?.(new Error(t.canvas.canvas.paste.notLoaded));
         return;
       }
-      const at = where === 'pointer' ? hover.current : null;
+      const at =
+        where === 'pointer' && hover.current !== null ? screenToFlowPosition(hover.current) : null;
       const pointerHolder = at === null ? null : holderAt(at);
       const adoption = adoptWords(payload, store.getState().vocabulary, words?.canEdit === true);
       const place = (): void => {
@@ -1147,12 +1182,12 @@ export function PlanCanvas({
    * anything else changed. So the removal is asked for here, the same way the
    * menu asks for it, and the screen waits to be told.
    */
-  const removeNodes = (going: readonly { id: string }[]): void => {
+  const removeNodes = useLatestCallback((going: readonly { id: string }[]): void => {
     if (going.length === 0) return;
     onApplyOps(going.map((node) => ({ op: 'delete_node', slug: node.id }) as PlanOp));
-  };
+  });
 
-  const removeEdges = (going: readonly PlanFlowEdge[]): void => {
+  const removeEdges = useLatestCallback((going: readonly PlanFlowEdge[]): void => {
     const ops = going
       .map((candidate) => candidate.data?.edge)
       .filter((edge) => edge !== undefined)
@@ -1167,7 +1202,7 @@ export function PlanCanvas({
           }) as PlanOp,
       );
     if (ops.length > 0) onApplyOps(ops);
-  };
+  });
 
   /**
    * Hands a card back to the standard width.
@@ -1367,9 +1402,11 @@ export function PlanCanvas({
       className="relative h-full w-full"
       data-relating={relating ? '' : undefined}
       onPointerMove={(event) => {
-        const at = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-        hover.current = at;
-        connection.publishCursor(at);
+        hover.current = { x: event.clientX, y: event.clientY };
+        cursorFrame.current ??= requestAnimationFrame(() => {
+          cursorFrame.current = null;
+          if (hover.current !== null) connection.publishCursor(screenToFlowPosition(hover.current));
+        });
       }}
       onDragOver={(event) => {
         // Only files from outside: a drag inside the canvas is React Flow's.
@@ -1401,6 +1438,8 @@ export function PlanCanvas({
       }}
       onPointerLeave={() => {
         hover.current = null;
+        if (cursorFrame.current !== null) cancelAnimationFrame(cursorFrame.current);
+        cursorFrame.current = null;
         highlight(null);
         // Leaving the canvas has to take the pointer off everyone else's screen
         // too, or it is left standing wherever it crossed the edge.
@@ -1426,6 +1465,18 @@ export function PlanCanvas({
       onPointerUp={() => {
         keptSelection.current = null;
       }}
+      onMouseDown={(event) => {
+        // React Flow will not pan from a line — it marks every one `nopan`,
+        // whatever that class is called — so on a locked canvas, where a drag
+        // only ever moves the view, one that happened to start on a line
+        // moved nothing. Handed to the pane, it pans; a click without a drag
+        // still reaches the line.
+        if (!readOnly || event.button !== 0) return;
+        if (!(event.target instanceof Element) || event.target.closest('.react-flow__edge') === null) return;
+        wrapper.current
+          ?.querySelector('.react-flow__pane')
+          ?.dispatchEvent(new MouseEvent('mousedown', event.nativeEvent));
+      }}
     >
       <EdgeMarkers />
       <ReadingBanner store={store} />
@@ -1434,7 +1485,7 @@ export function PlanCanvas({
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={handleNodesChange}
+        onNodesChange={onNodesChangeStable}
         onEdgesChange={onEdgesChange}
         onNodesDelete={readOnly ? undefined : removeNodes}
         onEdgesDelete={readOnly ? undefined : removeEdges}
@@ -1445,10 +1496,10 @@ export function PlanCanvas({
          * by `handleNodesChange`, with the rule the drop uses, which is what
          * keeps it magnetic and lets it land where it was shown.
          */
-        onNodeDrag={readOnly ? undefined : handleDrag}
-        onNodeDragStop={readOnly ? undefined : handleDragStop}
+        onNodeDrag={readOnly ? undefined : onNodeDrag}
+        onNodeDragStop={readOnly ? undefined : onNodeDragStop}
         onConnect={readOnly ? undefined : handleConnect}
-        onConnectEnd={readOnly ? undefined : handleConnectEnd}
+        onConnectEnd={readOnly ? undefined : onConnectEnd}
         /*
          * Pointer and wheel, as a drawing tool has them: a plain drag on the
          * canvas draws a selection box that takes whatever it touches, the
@@ -1495,21 +1546,8 @@ export function PlanCanvas({
         maxZoom={2}
         fitView
         fitViewOptions={FIT_VIEW}
-        // A person moving the canvas is taking the wheel; nothing frames it for
-        // them after that. React Flow passes no event for its own moves, which
-        // is how a fit is told apart from a drag.
-        onMoveStart={(event) => {
-          if (event !== null) taken.current = true;
-        }}
-        onNodeDragStart={(event, node) => {
-          taken.current = true;
-          dragCount.current += 1;
-          lead.current = node.id;
-          // Alt is read as the drag begins, the way every drawing tool reads it:
-          // letting go of it halfway does not turn a copy back into a move.
-          copying.current = !readOnly && event.altKey;
-          setDragging(true);
-        }}
+        onMoveStart={onMoveStart}
+        onNodeDragStart={onNodeDragStart}
         onSelectionContextMenu={(event) => {
           setUnder(null);
           setPointer(screenToFlowPosition({ x: event.clientX, y: event.clientY }));
@@ -1523,24 +1561,7 @@ export function PlanCanvas({
       >
         {/* A drafting grid: a fine division inside a coarse one. The fine one is
             the step a drag lands on, so the lines are where the nodes go. */}
-        {!grid.on ? null : (
-          <>
-            <Background
-              id="fine"
-              variant={BackgroundVariant.Lines}
-              gap={grid.step}
-              lineWidth={1}
-              color="var(--grid-fine)"
-            />
-            <Background
-              id="coarse"
-              variant={BackgroundVariant.Lines}
-              gap={grid.step * COARSE_MULTIPLE}
-              lineWidth={1}
-              color="var(--grid-coarse)"
-            />
-          </>
-        )}
+        {!grid.on ? null : <GridLayer step={grid.step} coarse={COARSE_MULTIPLE} />}
         <PlanComments
           store={store}
           doc={doc}
